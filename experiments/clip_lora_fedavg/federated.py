@@ -11,14 +11,15 @@ Note on LoRA: naive FedAvg averages A and B SEPARATELY, whereas
 This is a known aggregation bias (see FedIT). This baseline accepts it to
 establish a reference point, and records it as a limitation.
 """
+
 import copy
 import math
 
 import torch
 from torch.utils.data import DataLoader
 
-from .loss import LOSSES
 from .lora import load_trainable_state_dict, trainable_state_dict
+from .loss import LOSSES
 
 
 def fedavg(states, weights):
@@ -55,8 +56,9 @@ def build_optimizer(model, args):
     return torch.optim.AdamW(params, lr=args.lr, weight_decay=args.weight_decay)
 
 
-def train_one_client(model, global_state, dataset, args, device, scaler=None,
-                     lr=None, optimizer=None):
+def train_one_client(
+    model, global_state, dataset, args, device, scaler=None, lr=None, optimizer=None
+):
     """Returns (trainable state dict, n_samples, avg_loss).
 
     Two optimizer regimes, and which one you get is the difference between the two settings:
@@ -84,8 +86,12 @@ def train_one_client(model, global_state, dataset, args, device, scaler=None,
             group["lr"] = lr
 
     loader = DataLoader(
-        dataset, batch_size=args.batch_size, shuffle=True,
-        num_workers=args.num_workers, drop_last=True, pin_memory=True,
+        dataset,
+        batch_size=args.batch_size,
+        shuffle=True,
+        num_workers=args.num_workers,
+        drop_last=True,
+        pin_memory=True,
     )
     logit_scale = 1.0 / args.temperature
     loss_fn = LOSSES[args.loss]
@@ -133,5 +139,11 @@ def clone_state(state):
     return {k: v.clone() for k, v in state.items()}
 
 
-__all__ = ["fedavg", "train_one_client", "clone_state", "round_lr",
-           "build_optimizer", "copy"]
+__all__ = [
+    "fedavg",
+    "train_one_client",
+    "clone_state",
+    "round_lr",
+    "build_optimizer",
+    "copy",
+]

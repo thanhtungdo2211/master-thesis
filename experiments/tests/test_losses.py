@@ -1,5 +1,8 @@
 """Loss sanity checks for --loss {sdm,infonce,mpce} (needs torch, no GPU/dataset)."""
-import math, os, sys
+
+import math
+import os
+import sys
 
 import torch
 import torch.nn.functional as F
@@ -10,7 +13,7 @@ from clip_lora_fedavg.loss import LOSSES, infonce_loss, mpce_loss, sdm_loss
 torch.manual_seed(0)
 B, D, scale = 16, 32, 50.0
 img, txt = torch.randn(B, D), torch.randn(B, D)
-uniq = torch.arange(B)                       # every pid distinct -> q = identity
+uniq = torch.arange(B)  # every pid distinct -> q = identity
 pid = torch.tensor([0, 0, 1, 1] + list(range(2, 14)))  # two positive pairs off-diagonal
 
 # 1. all three run and are finite
@@ -34,10 +37,12 @@ for logits in (scale * i_n @ t_n.t(), scale * t_n @ i_n.t()):
 got = sdm_loss(img, txt, uniq, scale)
 assert torch.allclose(got, want, rtol=1e-3), (got, want)
 assert not torch.allclose(got, 2 * infonce_loss(img, txt, uniq, scale), rtol=1e-2)
-print(f"3. sdm != infonce for one-hot labels ({got:.3f} vs {2*b:.3f}): OK")
+print(f"3. sdm != infonce for one-hot labels ({got:.3f} vs {2 * b:.3f}): OK")
 
 # 4. infonce ignores pid, the identity-aware losses do not
-assert torch.allclose(infonce_loss(img, txt, pid, scale), infonce_loss(img, txt, uniq, scale))
+assert torch.allclose(
+    infonce_loss(img, txt, pid, scale), infonce_loss(img, txt, uniq, scale)
+)
 for fn in (sdm_loss, mpce_loss):
     assert not torch.allclose(fn(img, txt, pid, scale), fn(img, txt, uniq, scale))
 print("4. pid sensitivity (infonce: none, sdm/mpce: yes): OK")

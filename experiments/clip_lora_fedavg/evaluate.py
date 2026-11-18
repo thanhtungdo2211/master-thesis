@@ -3,6 +3,7 @@
 Evaluates the GLOBAL model on the centralized test set (200 identities),
 never per-client.
 """
+
 import torch
 from torch.utils.data import DataLoader
 
@@ -10,8 +11,17 @@ from .data import EvalImageDataset, EvalTextDataset
 
 
 @torch.no_grad()
-def extract_features(model, test_items, root, transform, tokenizer, text_len,
-                     device, batch_size=128, num_workers=2):
+def extract_features(
+    model,
+    test_items,
+    root,
+    transform,
+    tokenizer,
+    text_len,
+    device,
+    batch_size=128,
+    num_workers=2,
+):
     model.eval()
 
     img_ds = EvalImageDataset(test_items, root, transform)
@@ -34,8 +44,7 @@ def extract_features(model, test_items, root, transform, tokenizer, text_len,
         tfeats.append(F_normalize(f).cpu())
         tpids.append(b["pid"])
 
-    return (torch.cat(ifeats), torch.cat(ipids),
-            torch.cat(tfeats), torch.cat(tpids))
+    return (torch.cat(ifeats), torch.cat(ipids), torch.cat(tfeats), torch.cat(tpids))
 
 
 def F_normalize(x):
@@ -44,7 +53,7 @@ def F_normalize(x):
 
 def compute_metrics(text_feat, text_pid, img_feat, img_pid):
     """Query = text, gallery = image."""
-    sim = text_feat.float() @ img_feat.float().t()          # [Nt, Ni]
+    sim = text_feat.float() @ img_feat.float().t()  # [Nt, Ni]
     idx = sim.argsort(dim=1, descending=True)
     matches = (img_pid[idx] == text_pid.view(-1, 1)).float()  # [Nt, Ni]
 
@@ -75,10 +84,26 @@ def compute_metrics(text_feat, text_pid, img_feat, img_pid):
 
 
 @torch.no_grad()
-def evaluate(model, test_items, root, transform, tokenizer, text_len, device,
-             batch_size=128, num_workers=2):
+def evaluate(
+    model,
+    test_items,
+    root,
+    transform,
+    tokenizer,
+    text_len,
+    device,
+    batch_size=128,
+    num_workers=2,
+):
     i_f, i_p, t_f, t_p = extract_features(
-        model, test_items, root, transform, tokenizer, text_len,
-        device, batch_size, num_workers
+        model,
+        test_items,
+        root,
+        transform,
+        tokenizer,
+        text_len,
+        device,
+        batch_size,
+        num_workers,
     )
     return compute_metrics(t_f, t_p, i_f, i_p)

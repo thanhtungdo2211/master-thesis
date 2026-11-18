@@ -4,6 +4,7 @@ Important for FL: SDM is parameter-free. It only needs the relation
 pid_i == pid_j within a batch, NOT a classifier over the full identity set.
 That's why it aggregates cleanly under FedAvg, unlike IRRA's ID loss.
 """
+
 import torch
 import torch.nn.functional as F
 
@@ -40,6 +41,7 @@ def sdm_loss(image_feat, text_feat, pid, logit_scale, eps=1e-8):
 
 # ---------- ablation losses (--loss), same signature as sdm_loss ----------
 
+
 def _logits(image_feat, text_feat, logit_scale):
     image_norm = image_feat / image_feat.norm(dim=1, keepdim=True)
     text_norm = text_feat / text_feat.norm(dim=1, keepdim=True)
@@ -55,7 +57,9 @@ def infonce_loss(image_feat, text_feat, pid, logit_scale):
     """
     i2t_logits, t2i_logits = _logits(image_feat, text_feat, logit_scale)
     target = torch.arange(i2t_logits.shape[0], device=i2t_logits.device)
-    return (F.cross_entropy(i2t_logits, target) + F.cross_entropy(t2i_logits, target)) / 2
+    return (
+        F.cross_entropy(i2t_logits, target) + F.cross_entropy(t2i_logits, target)
+    ) / 2
 
 
 def mpce_loss(image_feat, text_feat, pid, logit_scale):

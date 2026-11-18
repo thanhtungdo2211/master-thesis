@@ -2,6 +2,7 @@
 
 These helpers are model-agnostic; CLIP-specific wiring lives in clip_model.py.
 """
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -52,7 +53,9 @@ def mark_trainable(model, tuning):
 def trainable_state_dict(model):
     """State dict containing ONLY trainable params — this is what gets sent to the server."""
     keep = {n for n, p in model.named_parameters() if p.requires_grad}
-    return {n: p.detach().cpu().clone() for n, p in model.named_parameters() if n in keep}
+    return {
+        n: p.detach().cpu().clone() for n, p in model.named_parameters() if n in keep
+    }
 
 
 def load_trainable_state_dict(model, state):

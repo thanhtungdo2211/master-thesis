@@ -1,4 +1,6 @@
-"""RSTPReid loading, federated partitioning, and Dataset classes for train/eval."""
+"""RSTPReid / ICFG-PEDES / CUHK-PEDES loading, federated partitioning, and
+Dataset classes for train/eval."""
+
 import json
 import os
 import re
@@ -13,28 +15,84 @@ from torchvision import transforms
 CLIP_MEAN = (0.48145466, 0.4578275, 0.40821073)
 CLIP_STD = (0.26862954, 0.26130258, 0.27577711)
 
+# dataset -> (candidate annotation filenames, image-path field). Images always live
+# under <root>/imgs/<image-path>. The split comes from the "split" field only: the
+# imgs/train and imgs/test folders of ICFG-PEDES are MSMT17's, not ICFG's split.
+DATASETS = {
+    "rstpreid": (["data_captions.json"], "img_path"),
+    "icfgpedes": (["ICFG-PEDES.json", "ICFG_PEDES.json"], "file_path"),
+    "cuhkpedes": (["reid_raw.json"], "file_path"),
+}
+
+# CUHK-PEDES top-level image folder -> source re-id dataset. cam_a/cam_b are VIPeR's
+# two cameras (632 identities in total, as in VIPeR); *_query use the CUHK-SYSU
+# (SSM) p####_s#### naming and are SSM's own folders, not CUHK-PEDES splits.
+CUHK_SOURCES = {
+    "CUHK01": "CUHK01",
+    "CUHK03": "CUHK03",
+    "Market": "Market",
+    "cam_a": "VIPeR",
+    "cam_b": "VIPeR",
+    "train_query": "SSM",
+    "test_query": "SSM",
+}
+
+# ICFG-PEDES keeps MSMT17 filenames: pid_idx_cam_{day}{time}_frame_k[_ex].jpg
+ICFG_TIME_RE = re.compile(r"^\d+_\d+_\d+_(\d{4})(morning|noon|afternoon)_")
+
 
 # ---------------------------------------------------------------- annotations
-def load_annotations(root):
-    """Return dict split -> list of {img_path, pid, captions, cam_id}."""
-    ann_path = os.path.join(root, "data_captions.json")
-    if not os.path.exists(ann_path):
+def load_annotations(root, dataset="rstpreid"):
+    """Return dict split -> list of {img_path, pid, captions, cam_id, source, time}.
+
+    cam_id is -1 where the filename carries no comparable camera id (all of
+    CUHK-PEDES: its sources number cameras independently). source is set for
+    CUHK-PEDES only, time ("morning"/"noon"/"afternoon") for ICFG-PEDES only.
+    Images annotated with more than one identity are dropped (ICFG-PEDES has one).
+    """
+    if dataset not in DATASETS:
+        raise ValueError(f"Unknown dataset {dataset!r}; choose from {sorted(DATASETS)}")
+    names, path_key = DATASETS[dataset]
+    ann_path = next(
+        (os.path.join(root, n) for n in names if os.path.exists(os.path.join(root, n))),
+        None,
+    )
+    if ann_path is None:
         raise FileNotFoundError(
-            f"{ann_path} not found. Check --root: it must contain "
-            "imgs/ and data_captions.json"
+            f"None of {names} found in {root}. Check --root/--dataset: the folder "
+            f"must contain imgs/ and the {dataset} annotation file"
         )
     with open(ann_path, "r", encoding="utf-8") as f:
         raw = json.load(f)
 
+    pids_of = defaultdict(set)
+    for entry in raw:
+        pids_of[entry[path_key]].add(int(entry["id"]))
+    conflicting = {p for p, s in pids_of.items() if len(s) > 1}
+    if conflicting:
+        print(
+            f"[data] dropping {len(conflicting)} image(s) annotated with >1 identity: "
+            f"{sorted(conflicting)[:3]}"
+        )
+
     splits = defaultdict(list)
     for entry in raw:
-        img_path = entry["img_path"]
+        img_path = entry[path_key]
+        if img_path in conflicting:
+            continue
         item = {
             "img_path": img_path,
             "pid": int(entry["id"]),
             "captions": entry["captions"],
-            "cam_id": parse_camera_id(img_path),
+            "cam_id": -1 if dataset == "cuhkpedes" else parse_camera_id(img_path),
+            "source": None,
+            "time": None,
         }
+        if dataset == "cuhkpedes":
+            item["source"] = CUHK_SOURCES.get(img_path.split("/")[0])
+        elif dataset == "icfgpedes":
+            m = ICFG_TIME_RE.match(os.path.basename(img_path))
+            item["time"] = m.group(2) if m else None
         splits[entry["split"]].append(item)
 
     for k in splits:
@@ -63,9 +121,12 @@ def parse_camera_id(img_path):
 def build_partition(train_items, strategy, num_clients, alpha, seed):
     """Return dict {client_id(str): [index into train_items]}.
 
-    Strategies: "camera" (one client per camera, feature skew), "iid" (random
-    equal split), "dirichlet" (pid/label skew), "centralized" (one client with
-    everything = non-FL reference run).
+    Strategies: "camera" (one client per camera, feature skew), "source" (one
+    client per source re-id dataset, CUHK-PEDES only: disjoint identities +
+    domain skew), "time" (one client per time of day, ICFG-PEDES only: ~disjoint
+    identities + lighting skew, client sizes within 1.4x), "iid" (random equal split), "dirichlet"
+    (pid/label skew), "centralized" (one client with everything = non-FL
+    reference run).
     """
     rng = np.random.RandomState(seed)
     n = len(train_items)
@@ -76,16 +137,23 @@ def build_partition(train_items, strategy, num_clients, alpha, seed):
         # more pass over all the data -> rounds x local_epochs = total epochs.
         return {"0": list(range(n))}
 
-    if strategy == "camera":
+    if strategy in ("camera", "source", "time"):
+        key, missing = {
+            "camera": ("cam_id", -1),
+            "source": ("source", None),
+            "time": ("time", None),
+        }[strategy]
         buckets = defaultdict(list)
         for i, it in enumerate(train_items):
-            buckets[it["cam_id"]].append(i)
-        if -1 in buckets:
+            buckets[it[key]].append(i)
+        if missing in buckets:
             raise ValueError(
-                "Could not parse a camera id from some filenames. Check "
-                "parse_camera_id, or use --partition_file with your own partition."
+                f"{len(buckets[missing])} training images have no {key}, so the "
+                f"'{strategy}' partition is undefined for this dataset (camera: "
+                "rstpreid/icfgpedes, source: cuhkpedes, time: icfgpedes). Use "
+                "another strategy or --partition_file."
             )
-        return {str(cam): idxs for cam, idxs in sorted(buckets.items())}
+        return {str(k): idxs for k, idxs in sorted(buckets.items())}
 
     if strategy == "iid":
         perm = rng.permutation(n)
@@ -117,12 +185,14 @@ def partition_stats(partition, train_items):
     rows = []
     for cid, idxs in partition.items():
         pids = {train_items[i]["pid"] for i in idxs}
-        rows.append({
-            "client": cid,
-            "n_images": len(idxs),
-            "n_ids": len(pids),
-            "n_captions": sum(len(train_items[i]["captions"]) for i in idxs),
-        })
+        rows.append(
+            {
+                "client": cid,
+                "n_images": len(idxs),
+                "n_ids": len(pids),
+                "n_captions": sum(len(train_items[i]["captions"]) for i in idxs),
+            }
+        )
     counts = np.array([r["n_images"] for r in rows], dtype=float)
     cv = counts.std() / counts.mean() if counts.mean() > 0 else 0.0
 
@@ -148,27 +218,36 @@ def partition_stats(partition, train_items):
 # ---------------------------------------------------------------- transforms
 def build_transforms(img_h, img_w, is_train):
     if is_train:
-        return transforms.Compose([
-            transforms.Resize((img_h, img_w), interpolation=transforms.InterpolationMode.BICUBIC),
-            transforms.RandomHorizontalFlip(0.5),
-            transforms.Pad(10),
-            transforms.RandomCrop((img_h, img_w)),
+        return transforms.Compose(
+            [
+                transforms.Resize(
+                    (img_h, img_w), interpolation=transforms.InterpolationMode.BICUBIC
+                ),
+                transforms.RandomHorizontalFlip(0.5),
+                transforms.Pad(10),
+                transforms.RandomCrop((img_h, img_w)),
+                transforms.ToTensor(),
+                transforms.Normalize(CLIP_MEAN, CLIP_STD),
+                transforms.RandomErasing(p=0.5, scale=(0.02, 0.2), value=0.0),
+            ]
+        )
+    return transforms.Compose(
+        [
+            transforms.Resize(
+                (img_h, img_w), interpolation=transforms.InterpolationMode.BICUBIC
+            ),
             transforms.ToTensor(),
             transforms.Normalize(CLIP_MEAN, CLIP_STD),
-            transforms.RandomErasing(p=0.5, scale=(0.02, 0.2), value=0.0),
-        ])
-    return transforms.Compose([
-        transforms.Resize((img_h, img_w), interpolation=transforms.InterpolationMode.BICUBIC),
-        transforms.ToTensor(),
-        transforms.Normalize(CLIP_MEAN, CLIP_STD),
-    ])
+        ]
+    )
 
 
 # ---------------------------------------------------------------- datasets
 class TrainPairDataset(Dataset):
     """Each sample = (image, 1 caption, pid).
 
-    RSTPReid has 2 captions per image, so #samples = 2 x #images for this client.
+    One sample per caption: RSTPReid and CUHK-PEDES have ~2 captions per image,
+    ICFG-PEDES 1, so #samples = #captions held by this client.
     Note: SDM only uses the relation pid_i == pid_j, so pids do NOT need to be
     remapped to a local index. Remapping would only matter for an ID-classification loss.
     """
@@ -194,8 +273,11 @@ class TrainPairDataset(Dataset):
         img = Image.open(os.path.join(self.root, "imgs", it["img_path"])).convert("RGB")
         img = self.transform(img)
         tok = self.tokenizer(
-            it["captions"][ci], padding="max_length", truncation=True,
-            max_length=self.text_len, return_tensors="pt",
+            it["captions"][ci],
+            padding="max_length",
+            truncation=True,
+            max_length=self.text_len,
+            return_tensors="pt",
         )
         return {
             "pixel_values": img,
@@ -231,8 +313,15 @@ class EvalTextDataset(Dataset):
 
     def __getitem__(self, i):
         cap, pid = self.rows[i]
-        tok = self.tokenizer(cap, padding="max_length", truncation=True,
-                             max_length=self.text_len, return_tensors="pt")
-        return {"input_ids": tok["input_ids"][0],
-                "attention_mask": tok["attention_mask"][0],
-                "pid": pid}
+        tok = self.tokenizer(
+            cap,
+            padding="max_length",
+            truncation=True,
+            max_length=self.text_len,
+            return_tensors="pt",
+        )
+        return {
+            "input_ids": tok["input_ids"][0],
+            "attention_mask": tok["attention_mask"][0],
+            "pid": pid,
+        }

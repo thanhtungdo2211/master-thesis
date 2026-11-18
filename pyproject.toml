@@ -61,3 +61,9 @@ all = [
 
 [tool.setuptools]
 packages = []
+
+[tool.ruff.lint.per-file-ignores]
+# Tests stub torch/torchvision in sys.modules before importing project code.
+"experiments/tests/*.py" = ["E402"]
+# Notebook cells import mid-cell and use compact one-liners on purpose.
+"*.ipynb" = ["E402", "E701", "E702"]

@@ -3,6 +3,7 @@
 Only LoRA params (or all params, for full fine-tuning) end up trainable,
 so `lora.trainable_state_dict` decides exactly what gets transmitted in FL.
 """
+
 import math
 import types
 
@@ -51,7 +52,9 @@ def resize_position_embedding(clip_model, img_h, img_w, patch=16):
     emb.num_patches = gh * gw
     emb.num_positions = gh * gw + 1
     emb.register_buffer(
-        "position_ids", torch.arange(emb.num_positions).expand((1, -1)), persistent=False
+        "position_ids",
+        torch.arange(emb.num_positions).expand((1, -1)),
+        persistent=False,
     )
     emb.forward = types.MethodType(_patched_vision_embed_forward, emb)
     return gh * gw
@@ -68,8 +71,9 @@ def build_model(args):
 
     n_lora_modules = 0
     if args.tuning == "lora":
-        n_lora_modules = inject_lora(model, args.lora_rank, args.lora_alpha,
-                                     args.lora_targets.split(","))
+        n_lora_modules = inject_lora(
+            model, args.lora_rank, args.lora_alpha, args.lora_targets.split(",")
+        )
     mark_trainable(model, args.tuning)
 
     total, trainable = count_params(model)
@@ -78,7 +82,7 @@ def build_model(args):
         "n_lora_modules": n_lora_modules,
         "total_params": total,
         "trainable_params": trainable,
-        "uplink_mb_fp32": trainable * 4 / (1024 ** 2),
+        "uplink_mb_fp32": trainable * 4 / (1024**2),
     }
     return model, tokenizer, info
 

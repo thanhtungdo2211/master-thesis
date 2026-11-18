@@ -115,10 +115,30 @@ python -m clip_lora_fedavg.main --root /path/to/RSTPReid --out_dir runs/smoke \
   --rounds 2 --eval_every 2 --max_clients_per_round 3 --debug_steps 3 --batch_size 16
 ```
 
-If you already have a partition file from your own `data/scripts/rstpreid_federated.py`, use it directly:
+### Other datasets: ICFG-PEDES and CUHK-PEDES
+
+`--dataset {rstpreid,icfgpedes,cuhkpedes}` (default `rstpreid`) selects the loader;
+`--root` must hold `imgs/` plus that dataset's annotation file
+(`data_captions.json` / `ICFG-PEDES.json` / `reid_raw.json`). Natural partitions:
+
+| `--partition` | Datasets | Clients | Non-IID |
+|---|---|---|---|
+| `camera` | rstpreid, icfgpedes | 15 cameras | domain + quantity skew, identities shared |
+| `time` | icfgpedes | morning / noon / afternoon | ~disjoint identities + lighting skew, balanced sizes |
+| `source` | cuhkpedes | CUHK01 / CUHK03 / Market / SSM / VIPeR | disjoint identities + domain + quantity skew |
+
+`iid`, `dirichlet` and `centralized` work for every dataset. ICFG-PEDES has no
+val split, so evaluation runs on its test split.
+
+Partitions and their analysis reports (size skew, effective FedAvg weights,
+drop_last loss, identity spread, containment matrix) are built from the
+annotation JSON alone, without images, by `data/scripts/make_fl_partition.py`,
+which calls the same `load_annotations` + `build_partition` as training. Pass
+the result with the same `--dataset`:
 ```bash
---partition_file /path/to/partition_camera.json   # {client_id: [image_index,...]}
+--dataset icfgpedes --partition_file ../data/icfgpedes_fl_camera/partition.json   # {client_id: [image_index,...]}
 ```
+Dataset notes: `data/reference/{RSTPReid,ICFG-PEDES,CUHK-PEDES}_metadata_FL.md`.
 
 ### Cheaper pilot run: only 3 clients
 
@@ -203,7 +223,7 @@ The script prints the actually measured numbers at startup — use those instead
 
 1. **LoRA aggregation bias.** FedAvg averages A and B separately, but `Avg(B) @ Avg(A) != Avg(B @ A)`. This is a known issue raised in FedIT / FFA-LoRA (arXiv 2403.12313) / FLoRA (arXiv 2409.05976) / LoRA-FAIR (arXiv 2411.14961). This baseline uses naive FedAvg to establish a reference point — this is exactly where a new method could be proposed.
 
-2. **Camera-based != label-space disjoint.** Since every ID in RSTPReid appears in ~5/15 cameras, partitioning by camera creates **feature/domain skew**, not label-space disjointness. The script prints the mean pairwise pid Jaccard between clients so you can verify this. A truly disjoint label-space scenario requires cross-dataset partitioning (CUHK-PEDES / ICFG-PEDES / RSTPReid as 3 separate clients).
+2. **Camera-based != label-space disjoint.** Since every ID in RSTPReid appears in ~5/15 cameras, partitioning by camera creates **feature/domain skew**, not label-space disjointness. The script prints the mean pairwise pid Jaccard between clients so you can verify this. Label-disjoint scenarios: `--dataset cuhkpedes --partition source` (identities 100% disjoint across clients), `--dataset icfgpedes --partition time` (99.8% of IDs in one client), or cross-dataset partitioning (CUHK-PEDES / ICFG-PEDES / RSTPReid as 3 separate clients).
 
 3. **Clients with few IDs can degenerate SDM.** If a camera has too few identities, a batch may not contain enough positive pairs. Check the `n_ids` column in `partition_stats.json`; if any client has under ~32 IDs, consider merging cameras or lowering that client's batch size.
 
@@ -231,7 +251,7 @@ Just needs wrapping — no need to rewrite the training logic.
 ```
 clip_lora_fedavg/
   config.py       argparse, all hyperparameters
-  data.py         RSTPReid loading, camera-id parsing, 4 partition strategies, Dataset classes
+  data.py         RSTPReid/ICFG-PEDES/CUHK-PEDES loading, camera/source/time parsing, 6 partition strategies, Dataset classes
   lora.py         generic LoRA layer, injection, trainable-state helpers
   clip_model.py   CLIP wiring: position-embedding interpolation, build_model, encode_image/text
   loss.py         SDM loss

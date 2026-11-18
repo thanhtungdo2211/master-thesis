@@ -13,6 +13,7 @@ Usage:
         --image /path/to/some_person.jpg \\
         --text "A man in a grey jacket and black trousers."
 """
+
 import argparse
 import json
 import os
@@ -27,16 +28,30 @@ from .lora import load_trainable_state_dict
 
 
 def get_infer_args(argv=None):
-    p = argparse.ArgumentParser("Single-pair inference with a clip_lora_fedavg checkpoint")
-    p.add_argument("--run_dir", type=str, required=True,
-                   help="Run output dir containing args.json and the checkpoint "
-                        "(e.g. runs/B5_camera_lora4)")
-    p.add_argument("--ckpt", type=str, default="best.pt",
-                   help="Checkpoint filename inside --run_dir: 'best.pt' or 'checkpoint.pt'")
+    p = argparse.ArgumentParser(
+        "Single-pair inference with a clip_lora_fedavg checkpoint"
+    )
+    p.add_argument(
+        "--run_dir",
+        type=str,
+        required=True,
+        help="Run output dir containing args.json and the checkpoint "
+        "(e.g. runs/B5_camera_lora4)",
+    )
+    p.add_argument(
+        "--ckpt",
+        type=str,
+        default="best.pt",
+        help="Checkpoint filename inside --run_dir: 'best.pt' or 'checkpoint.pt'",
+    )
     p.add_argument("--image", type=str, required=True)
     p.add_argument("--text", type=str, required=True)
-    p.add_argument("--device", type=str, default=None,
-                   help="Defaults to cuda if available, else cpu")
+    p.add_argument(
+        "--device",
+        type=str,
+        default=None,
+        help="Defaults to cuda if available, else cpu",
+    )
     return p.parse_args(argv)
 
 
@@ -58,7 +73,9 @@ def load_model_args(run_dir):
 
 
 def load_checkpoint_state(run_dir, ckpt_name):
-    ckpt = torch.load(os.path.join(run_dir, ckpt_name), map_location="cpu", weights_only=False)
+    ckpt = torch.load(
+        os.path.join(run_dir, ckpt_name), map_location="cpu", weights_only=False
+    )
     # main.py saves best.pt under key "state" and checkpoint.pt under "global_state".
     return ckpt.get("state", ckpt.get("global_state"))
 
@@ -72,15 +89,22 @@ def main(argv=None):
     state = load_checkpoint_state(args.run_dir, args.ckpt)
     load_trainable_state_dict(model, state)
     model.to(device).eval()
-    print(f"[model] {model_args.clip_name} + LoRA r={model_args.lora_rank} "
-          f"({info['trainable_params']:,} trainable params) on {device}")
+    print(
+        f"[model] {model_args.clip_name} + LoRA r={model_args.lora_rank} "
+        f"({info['trainable_params']:,} trainable params) on {device}"
+    )
 
     transform = build_transforms(model_args.img_h, model_args.img_w, is_train=False)
     image = Image.open(args.image).convert("RGB")
     pixel_values = transform(image).unsqueeze(0).to(device)
 
-    tok = tokenizer(args.text, padding="max_length", truncation=True,
-                    max_length=model_args.text_len, return_tensors="pt")
+    tok = tokenizer(
+        args.text,
+        padding="max_length",
+        truncation=True,
+        max_length=model_args.text_len,
+        return_tensors="pt",
+    )
 
     with torch.no_grad():
         image_feat = model.get_image_features(pixel_values=pixel_values)
@@ -93,9 +117,11 @@ def main(argv=None):
         cosine_sim = (image_feat @ text_feat.t()).item()
 
     print(f"[result] cosine similarity = {cosine_sim:.4f}")
-    print("(for reference: matching RSTPReid pairs from this pipeline typically "
-          "score noticeably higher than random image/caption pairs; there is no "
-          "fixed threshold — compare relative scores across candidates instead.)")
+    print(
+        "(for reference: matching RSTPReid pairs from this pipeline typically "
+        "score noticeably higher than random image/caption pairs; there is no "
+        "fixed threshold — compare relative scores across candidates instead.)"
+    )
 
 
 if __name__ == "__main__":
