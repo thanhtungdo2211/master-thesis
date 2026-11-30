@@ -1,7 +1,7 @@
 """Text-to-image retrieval evaluation: R@1/5/10, mAP, mINP.
 
-Evaluates the GLOBAL model on the centralized test set (200 identities),
-never per-client.
+Evaluates the GLOBAL model on the centralized test split (RSTPReid: 200
+identities, ICFG-PEDES/CUHK-PEDES: 1,000), never per-client.
 """
 
 import torch
@@ -51,35 +51,47 @@ def F_normalize(x):
     return x / x.norm(dim=-1, keepdim=True)
 
 
-def compute_metrics(text_feat, text_pid, img_feat, img_pid):
-    """Query = text, gallery = image."""
-    sim = text_feat.float() @ img_feat.float().t()  # [Nt, Ni]
-    idx = sim.argsort(dim=1, descending=True)
-    matches = (img_pid[idx] == text_pid.view(-1, 1)).float()  # [Nt, Ni]
+def compute_metrics(text_feat, text_pid, img_feat, img_pid, chunk_size=1024):
+    """Query = text, gallery = image.
 
-    n_query, n_gallery = matches.shape
+    Queries are ranked in chunks of `chunk_size` rows: every metric is a per-query
+    quantity, so chunking gives the same numbers as ranking the full matrix while
+    peak memory stays O(chunk_size x n_gallery). The full Nt x Ni matrix does not
+    fit in RAM for ICFG-PEDES (19,848 x 19,848, ~13 GB with the argsort/cumsum copies).
+    """
+    text_feat, img_feat = text_feat.float(), img_feat.float()
+    n_query, n_gallery = text_feat.shape[0], img_feat.shape[0]
+    ranks = torch.arange(1, n_gallery + 1, dtype=torch.float32).view(1, -1)
+    ks = (1, 5, 10)
 
-    # CMC
-    cmc = matches.cumsum(dim=1)
-    cmc[cmc > 1] = 1
-    recalls = {f"R@{k}": (cmc[:, k - 1].mean() * 100).item() for k in (1, 5, 10)}
+    hits = {k: 0.0 for k in ks}
+    ap_sum, inp_sum, n_with_pos = 0.0, 0.0, 0
+    for s in range(0, n_query, chunk_size):
+        sim = text_feat[s : s + chunk_size] @ img_feat.t()  # [chunk, Ni]
+        idx = sim.argsort(dim=1, descending=True)
+        matches = (img_pid[idx] == text_pid[s : s + chunk_size].view(-1, 1)).float()
+        cum = matches.cumsum(dim=1)
 
-    # mAP
-    n_rel = matches.sum(dim=1)
-    tmp = matches.cumsum(dim=1) / torch.arange(1, n_gallery + 1).float().view(1, -1)
-    ap = (tmp * matches).sum(dim=1) / n_rel.clamp(min=1)
-    recalls["mAP"] = (ap.mean() * 100).item()
+        # CMC: hit if any positive within the top k
+        for k in ks:
+            hits[k] += (cum[:, k - 1] > 0).double().sum().item()
 
-    # mINP: rank of the hardest positive
-    inp = []
-    for i in range(n_query):
-        pos = torch.nonzero(matches[i], as_tuple=False)
-        if pos.numel() == 0:
-            continue
-        hardest = pos[-1].item()
-        inp.append(n_rel[i].item() / (hardest + 1))
-    recalls["mINP"] = (sum(inp) / len(inp) * 100) if inp else 0.0
+        # mAP (queries without a positive contribute AP = 0)
+        n_rel = matches.sum(dim=1)
+        ap = (cum / ranks * matches).sum(dim=1) / n_rel.clamp(min=1)
+        ap_sum += ap.double().sum().item()
 
+        # mINP: n_rel / rank of the hardest (last) positive; queries without a
+        # positive are skipped
+        has_pos = n_rel > 0
+        hardest = n_gallery - 1 - matches.flip(dims=[1]).argmax(dim=1)
+        inp = n_rel / (hardest + 1).float()
+        inp_sum += inp[has_pos].double().sum().item()
+        n_with_pos += int(has_pos.sum().item())
+
+    recalls = {f"R@{k}": hits[k] / n_query * 100 for k in ks}
+    recalls["mAP"] = ap_sum / n_query * 100
+    recalls["mINP"] = (inp_sum / n_with_pos * 100) if n_with_pos else 0.0
     return recalls
 
 
