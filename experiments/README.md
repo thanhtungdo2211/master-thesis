@@ -114,6 +114,9 @@ Smoke test before a real run:
 python -m clip_lora_fedavg.main --root /path/to/RSTPReid --out_dir runs/smoke \
   --rounds 2 --eval_every 2 --max_clients_per_round 3 --debug_steps 3 --batch_size 16
 ```
+The first log line is `[device] cuda | <GPU name> | <memory> ...`. If PyTorch sees no GPU, the run
+stops at startup (exit code 1, nothing written to `--out_dir`) instead of silently training on CPU;
+add `--allow_cpu` only for a CPU smoke test.
 
 ### Other datasets: ICFG-PEDES and CUHK-PEDES
 

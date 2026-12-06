@@ -174,5 +174,12 @@ def get_args(argv=None):
         default=0,
         help=">0: each client only runs this many steps. For smoke testing.",
     )
+    p.add_argument(
+        "--allow_cpu",
+        action="store_true",
+        help="Run even if PyTorch sees no CUDA GPU. Without this flag the run stops "
+        "at startup instead of silently training on CPU (e.g. a Colab session "
+        "that was not switched to a GPU runtime). Only for CPU smoke tests.",
+    )
 
     return p.parse_args(argv)

@@ -30,11 +30,34 @@ def set_seed(seed):
     torch.cuda.manual_seed_all(seed)
 
 
+def select_device(allow_cpu):
+    """Return "cuda", or stop the run if no GPU is visible (unless allow_cpu).
+
+    Checked before anything is written to --out_dir, so a failed start leaves no
+    half-made run directory behind.
+    """
+    if torch.cuda.is_available():
+        props = torch.cuda.get_device_properties(0)
+        print(
+            f"[device] cuda | {props.name} | {props.total_memory / 1024**3:.1f} GB | "
+            f"{torch.cuda.device_count()} GPU(s) | torch {torch.__version__}"
+        )
+        return "cuda"
+    if allow_cpu:
+        print(f"[device] cpu (--allow_cpu) | torch {torch.__version__} | expect hours per round")
+        return "cpu"
+    raise SystemExit(
+        "[device] ERROR: PyTorch sees no CUDA GPU, stopping before training. "
+        "On Colab: Runtime > Change runtime type > GPU, then rerun the setup cells "
+        "and this cell. Pass --allow_cpu to run on CPU anyway (smoke tests only)."
+    )
+
+
 def main(argv=None):
     args = get_args(argv)
+    device = select_device(args.allow_cpu)
     set_seed(args.seed)
     os.makedirs(args.out_dir, exist_ok=True)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
 
     ckpt_path = os.path.join(args.out_dir, "checkpoint.pt")
     resume = (not args.fresh) and os.path.exists(ckpt_path)
