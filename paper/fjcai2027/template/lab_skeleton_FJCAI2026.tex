@@ -1,0 +1,245 @@
+%\documentclass[conference, twoside]{IEEEtran}
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+%\usepackage{algorithmic}  % Not needed, using algorithm2e instead
+\usepackage[noend, ruled]{algorithm2e}[H]
+
+% Algorithm2e settings
+\newcommand\mycommfont[1]{\footnotesize\ttfamily\textcolor{blue}{#1}}
+\SetCommentSty{mycommfont}
+\SetAlgoHangIndent{0pt}
+\SetKwInput{KwInput}{Input:}
+\SetKwInput{KwOutput}{Output:}
+\usepackage{graphicx}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{textcomp}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{amsmath,amsxtra,amssymb,amsthm,latexsym,amscd,amsfonts}
+\usepackage[utf8]{vietnam}
+\usepackage[english]{babel} %Figure ... English (có thể bỏ đi nếu bài viết tiếng Việt)
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\usepackage{tikz}
+\usetikzlibrary{shapes, arrows.meta, positioning, fit, calc, shadows, backgrounds}
+
+\renewcommand{\headrulewidth}{0pt} % dòng kẻ
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\sectionmark}[1]{\markright{\MakeUppercase{#1}}{}}
+
+% Trang lẻ (odd pages - thường ở bên phải khi lật sách)
+\setlength{\oddsidemargin}{0.5pt}   % giảm lề trái
+\addtolength{\textwidth}{-0.5cm}    % tăng lề phải
+
+% Trang chẵn (even pages - thường ở bên trái)
+%\setlength{\evensidemargin}{-0.5cm} % giảm lề trái hơn nữa
+%\addtolength{\textwidth}{-0.5cm}      % tăng lề phải
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+%%% Edited 9/2/2025 by Phi Ho Truong
+%\makeatother
+
+\makeatletter
+\def\ps@IEEEtitlepagestyle{%
+\def\@oddhead{\hfil \small{\textit{Hội thảo khoa học Quốc gia về Trí tuệ nhân tạo (FJCAI) - Cần Thơ, 27-28/3/2026}\hfil}%
+	\def\@evenhead{\hfil\small{\textit{Hội thảo khoa học quốc gia về Trí tuệ nhân tạo (FJCAI) - Cần Thơ, 27-28/3/2026}\hfil}}%
+		\def\@oddfoot{\scriptsize \thepage \hfil }%
+		\def\@evenfoot{\scriptsize \hfil \thepage}
+	}
+}
+\makeatother
+
+
+\fancyhf{}
+%\setcounter{page}{1}
+%\fancyfoot[LE,RO]{\thepage}
+
+\begin{document}
+	
+\fancyhead[RE,LO]{\centering{\small{\textit{Hội thảo khoa học Quốc gia về Trí tuệ nhân tạo (FJCAI) - Cần Thơ, 27-28/3/2026}}}}
+
+\title{Federated Person Search
+\thanks{This material is based upon work supported by the Air Force Office of Scientific Research under
+award number FA2386-23-1-4064}
+}
+
+\author{
+\IEEEauthorblockN{Thanh-Tung Do$^{1}$, Thi Ngoc Diep Do$^{1}$, Thanh-Hai Tran$^{1}$}
+\IEEEauthorblockA{
+$^{1}$School of Electrical and Electronic Engineering\\
+Hanoi University of Science and Technology, Hanoi, Vietnam\\
+\{diep@dothingoc, hai.tranthithanh1\}@hust.edu.vn
+}
+}
+
+\maketitle
+
+\begin{abstract}
+% 150 từ -200 từ. => viết sau cùng
+% Bài toán cần giải quyết là gì, có thách thức gì không (1-2 câu)
+% Phương pháp mình đề xuất là gì (3 câu)
+% Mình đã đánh giá thực nghiệm trên dữ liệu gì (1-2%)
+% Kết quả thu được là gì (theo độ đo gì)
+
+\end{abstract}
+
+\begin{IEEEkeywords}
+Federated Learning, Concept Drift, Normalization, Non-IID Data, Domain Adaptation
+\end{IEEEkeywords}
+
+%\IEEEpeerreviewmaketitle
+
+\section{Introduction}
+% trật tự viết gần cuối, trước khi viết abtract 
+% mỗi ý sau là 1 đoạn (3-5 câu) 
+% 1. Giới thiệu bài toán : đầu vào, đầu ra, ứng dụng của nó trong thực tế, và những thách thức hiện tại 
+
+%2. Hiện nay bài toán này đã được giải quyết thế nào : chỉ ra một phương pháp MỚI NHẤT GẦN đây đã thực hiện giải bài này: YOLO, Faster RNCCN, VIT, VLM, mỗi một phương này nói 1-2 câu, và nói được hạn chế của nó. 
+
+%3. Phương pháp tôi đề xuất sẽ giải quyết các hạn chế trên như thế nào ? (hiệu quả về độ chính xác, về thời gian thực thi, về khả năng triển khai trong thực tế)
+
+%4. Pp của tôi được đánh gia thực nghiệm trên những dữ liệu nào và đạt được độ chính như thé nào. Sau đó thì tóm lược 2-3 đóng góp cơ bản của công việc 
+
+
+
+\section{Related works}
+% 
+% lựa chọn các hướng tiếp cận mới (3-5 năm trở lại đay, trên các hội nghị, tạp chí uy tín: 
+
+% trình bày chi tiết hơn một số phương pháp dùng cho bài toán phát heienj đối tượng nói chung (object detection) (2 stages (Faster RCNN), 1 stage (YOLO), VLM ()) 
+
+% trình bày cụ thể là các pp trên đã được áp dụng cho bài toán PPE 
+% mỗi phương được viết 3 câu : pp là gì, ưu điểm là gì; đánh giá tren dữ liệu nào. hạn chế của nó 
+
+\section{Methodologies}
+\label{sec:method}
+
+% vẽ được cái hình tổng quan : đầu vào, đầu ra, các khối xử lý chính (khung làm việc - framework - drawio)
+
+% có một đoạn text mô tả một cách tổng thể : hệ thống gồm hai pha: huấn luyện và kiểm thư, với huấn luyện => thực hiện huấn luyện YOLO, riêng GD thì dùng mô hình traintuwf trước. , với kiểm thư thì sẽ đánh gia theo các độ đo trong bài toán về OD nói chung: AUC, Pre. Rcall.. 
+
+\subsection{YOLO model} % Dũng phụ trách 
+% viết mô tả tổng quan về YOLO , backbone, pretrained, tốt nhưu thế nào, mô hình version được sử dụng vì sao 
+% 2 đoạn 
+
+\subsection{Grounding DINO model} % Minh phụ trách 
+% viết mô tả tổng quan về GD , backbone, pretrained, tốt nhưu thế nào, mô hình version được sử dụng vì sao 
+% 2 đoạn 
+
+\section{Experiments}
+\subsection{Datasets and evaluation metrics}
+\paragraph{SH17 dataset}
+% giới thiệu nguồn gốc, cách thu, số mẫu, số lớp, thách thức 
+\paragraph{Self-collected dataset}
+% giới thiệu nguồn gốc, cách thu, số mẫu, số lớp, thách thức 
+% cách chia dữ liệu train/test
+
+% lập bảng để tổng kết lại hai dataset 
+
+% hàng: 
+% ------------------------------------------------------------
+% Dataset         | Độ phân giải ảnh  | Số lượng ảnh  | số lớp
+% ------------------------------------------------------------
+% SH17            | 640x480           |   1000        |   14
+% ------------------------------------------------------------
+% Self-collected  | 320x480           |   5000        |   6
+% ------------------------------------------------------------
+\subsection{Experimental setup}
+% các siêu tham số của mô hình YOLO (learning rate, ...) bộ optimizer : Adam 
+% số epoches..... 
+\subsection{Experimental results}
+% trình bày bảng. hình, phân tích số liệu, nói được ưu nhược điểm, 
+% bảng so sánh kết quả
+% hình vẽ minh hoạ loss, AUC, ROC 
+
+\section{Conclusions}
+% 7 câu 
+% đã đề xuất pp gì
+% pp đấy như thế nào 
+% kết quả đánh giá ra sao
+% có khuyến nghị gì không 
+% còn hạn chế gì cần phải quyết trong thời gian tới 
+
+
+
+% \section*{Acknowledgment}
+% This material is based upon work supported by the Air Force Office of Scientific Research under award number FA2386-23-1-4064
+
+
+\begin{thebibliography}{99}
+
+\bibitem{mcmahan2017communication}
+B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. A. y Arcas, ``Communication-efficient learning of deep networks from decentralized data,'' in \emph{Proc. AISTATS}, 2017, pp. 1273-1282.
+
+\bibitem{konevcny2016federated}
+J. Konečný, H. B. McMahan, F. X. Yu, P. Richtárik, A. T. Suresh, and D. Bacon, ``Federated learning: Strategies for improving communication efficiency,'' \emph{arXiv preprint arXiv:1610.05492}, 2016.
+
+\bibitem{zhao2018federated}
+Y. Zhao, M. Li, L. Lai, N. Suda, D. Civin, and V. Chandra, ``Federated learning with non-IID data,'' \emph{arXiv preprint arXiv:1806.00582}, 2018.
+
+\bibitem{lu2019learning}
+J. Lu, A. Liu, F. Dong, F. Gu, J. Gama, and G. Zhang, ``Learning under concept drift: A review,'' \emph{IEEE Trans. Knowl. Data Eng.}, vol. 31, no. 12, pp. 2346-2363, Dec. 2019.
+
+\bibitem{li2020federated}
+T. Li, A. K. Sahu, A. Talwalkar, and V. Smith, ``Federated learning: Challenges, methods, and future directions,'' \emph{IEEE Signal Process. Mag.}, vol. 37, no. 3, pp. 50-60, May 2020.
+
+\bibitem{li2021model}
+Q. Li, B. He, and D. Song, ``Model-contrastive federated learning,'' in \emph{Proc. CVPR}, 2021, pp. 10713-10722.
+
+\bibitem{hendrycks2019benchmarking}
+D. Hendrycks and T. Dietterich, ``Benchmarking neural network robustness to common corruptions and perturbations,'' in \emph{Proc. ICLR}, 2019, pp. 1-16.
+
+\bibitem{peng2019moment}
+X. Peng, Q. Bai, X. Xia, Z. Huang, K. Saenko, and B. Wang, ``Moment matching for multi-source domain adaptation,'' in \emph{Proc. ICCV}, 2019, pp. 1406-1415.
+
+\bibitem{li2020fedprox}
+T. Li, A. K. Sahu, M. Zaheer, M. Sanjabi, A. Talwalkar, and V. Smith, ``Federated optimization in heterogeneous networks,'' in \emph{Proc. MLSys}, 2020, pp. 429-450.
+
+\bibitem{gao2021feddc}
+H. Gao, M. Xu, H. Zhao, and X. Zhang, ``FedDC: Federated learning with drift compensation,'' in \emph{Proc. ICCV}, 2021, pp. 10213-10222.
+
+\bibitem{huang2017arbitrary}
+X. Huang and S. Belongie, ``Arbitrary style transfer in real-time with adaptive instance normalization,'' in \emph{Proc. ICCV}, 2017, pp. 1501-1510.
+
+\bibitem{ulyanov2016instance}
+D. Ulyanov, A. Vedaldi, and V. Lempitsky, ``Instance normalization: The missing ingredient for fast stylization,'' \emph{arXiv preprint arXiv:1607.08022}, 2016.
+
+\bibitem{ioffe2015batch}
+S. Ioffe and C. Szegedy, ``Batch normalization: Accelerating deep network training by reducing internal covariate shift,'' in \emph{Proc. ICML}, 2015, pp. 448-456.
+
+\bibitem{li2021fedbn}
+X. Li, M. Jiang, X. Zhang, M. Kamp, and Q. Dou, ``FedBN: Federated learning on non-IID features via local batch normalization,'' in \emph{Proc. ICLR}, 2021, pp. 1-11.
+
+\bibitem{fednn}
+M. Kang, J. Zhao, and W. Chen, ``FedNN: Federated learning on concept drift data using normalization techniques,'' \emph{Pattern Recognition}, vol. 142, pp. 109-124, 2024.
+
+\bibitem{salimans2016weight}
+T. Salimans and D. P. Kingma, ``Weight normalization: A simple reparameterization to accelerate training of deep neural networks,'' in \emph{Proc. NIPS}, 2016, pp. 901-909.
+
+\bibitem{jang2017categorical}
+E. Jang, S. Gu, and B. Poole, ``Categorical reparameterization with Gumbel-softmax,'' in \emph{Proc. ICLR}, 2017, pp. 1-13.
+
+\bibitem{karimireddy2020scaffold}
+S. P. Karimireddy, S. Kale, M. Mohri, S. Reddi, S. Stich, and A. T. Suresh, ``SCAFFOLD: Stochastic controlled averaging for federated learning,'' in \emph{Proc. ICML}, 2020, pp. 5132-5143.
+
+\bibitem{zaheer2021adaptive}
+M. Zaheer, S. Reddi, D. Sachan, S. Kale, and S. Kumar, ``Adaptive federated optimization,'' in \emph{Proc. ICLR}, 2021, pp. 1-20.
+
+\bibitem{chen2025hybridbatchnormalisationresolving}
+H. Chen, T. Xu, X. Wu, and J. Kittler, ``Hybrid Batch Normalisation: Resolving the Dilemma of Batch Normalisation in Federated Learning,'' \emph{arXiv preprint arXiv:2505.21877}, 2025. [Online]. Available: \url{https://doi.org/10.48550/arXiv.2505.21877}
+
+\bibitem{wu2018group}
+Y. Wu and K. He, ``Group normalization,'' in \emph{Proc. ECCV}, 2018, pp. 3-19.
+
+\bibitem{lecun1998gradient}
+Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, ``Gradient-based learning applied to document recognition,'' \emph{Proc. IEEE}, vol. 86, no. 11, pp. 2278-2324, Nov. 1998.
+
+\end{thebibliography}
+
+\end{document}

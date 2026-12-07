@@ -1,0 +1,5 @@
+# latexmk config for the FJCAI 2027 paper (run from paper/fjcai2027/).
+# refs.bib lives one level up (paper/refs.bib, shared with the progress report);
+# bibtex runs inside build/, so add the paper directory to its search path.
+use Cwd 'abs_path';
+ensure_path('BIBINPUTS', abs_path('..'));

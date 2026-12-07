@@ -1,0 +1,14 @@
+\begin{tabular}{@{}lllccc@{}}
+\toprule
+Factor & Variant & Rnd. & R@1 & mAP & Peak R@1\\
+\midrule
+\multirow{2}{*}{\shortstack[l]{LR schedule\\(FL, camera)}} & Cosine$^{\dagger}$ & 25 & 53.40 & 41.51 & --\\
+ & Constant & 25 & 57.05 & 44.23 & --\\
+\midrule
+\multirow{3}{*}{\shortstack[l]{Loss\\(centralized)}} & SDM$^{\dagger}$ & 20/20 & 56.95 & 45.42 & 58.85 (9)\\
+ & InfoNCE & 27/30 & 48.60 & 40.53 & 55.20 (3)\\
+ & MPCE & 30/30 & 49.00 & 40.83 & 55.70 (3)\\
+\midrule
+\shortstack[l]{Rank and budget\\(FL, camera)} & $r{=}8$ & 35 & 57.40 & 44.91 & --\\
+\bottomrule
+\end{tabular}
