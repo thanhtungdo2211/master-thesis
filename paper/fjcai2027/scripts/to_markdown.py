@@ -119,7 +119,9 @@ def inline(s):
     s = expand_macros(s)
     s = replace_cmd(s, "IfFileExists", if_file_exists, nargs=3)
     s = replace_cmd(s, "todo", lambda a: f"**[TODO: {a}]**")
-    s = replace_cmd(s, "cite", lambda a: ", ".join(f"[{cites[k.strip()]}]" for k in a.split(",")))
+    # cite.sty sorts the numbers of a multi-key \cite, so sort them here too.
+    s = replace_cmd(s, "cite", lambda a: ", ".join(
+        f"[{n}]" for n in sorted(int(cites[k.strip()]) for k in a.split(","))))
     s = replace_cmd(s, "ref", lambda a: labels[a])
     s = replace_cmd(s, "label", lambda a: "")
     s = replace_cmd(s, "textbf", lambda a: f"**{a}**")

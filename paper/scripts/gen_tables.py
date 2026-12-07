@@ -145,7 +145,10 @@ for k, _, _, _ in RUNS:  # every main run must share the adaptation and the sche
 
 tr, tot = a0["trainable_params"], a0["total_params"]
 up_mib = tr * 4 / 2**20
-full_mib = tot * 4 / 2**20
+# Full-model exchange (federated full fine-tuning) sends CLIP itself, i.e. every
+# parameter except the LoRA factors: total_params counts the injected LoRA too.
+full = tot - tr
+full_mib = full * 4 / 2**20
 n_clients = 15
 macro("nTrainable", thousands(tr))
 macro("nTotalParams", thousands(tot))
@@ -153,7 +156,8 @@ macro("nTrainPct", f"{100 * tr / tot:.2f}")
 macro("nLoraModules", str(a0["n_lora_modules"]))
 macro("nUpMiB", f"{up_mib:.3f}")
 macro("nFullMiB", f"{full_mib:.1f}")
-macro("nUpRatio", f"{tot / tr:.0f}")
+macro("nFullParams", thousands(full))
+macro("nUpRatio", f"{full / tr:.0f}")
 macro("nRounds", str(a0["rounds"]))
 macro("nWarmup", str(a0["warmup_rounds"]))
 macro("nLrMinRatio", f"{a0['lr_min_ratio']:g}")
