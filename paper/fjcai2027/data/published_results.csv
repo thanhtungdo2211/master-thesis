@@ -1,0 +1,11 @@
+method,cite_key,dataset,R1,R5,R10,mAP,mINP,trainable_M,source
+CLIP fine-tuning (InfoNCE),jiang2023crossmodalimplicitrelationreasoning,RSTPReid,54.05,80.70,88.00,43.41,22.31,150,"IRRA CVPR 2023 (CVF open access) Table 3, row Baseline (CLIP-ViT-B/16); trainable: UP-Person arXiv:2504.10084v1 Table IV (IRRA-CLIP), CSKT Table 4"
+CLIP fine-tuning (InfoNCE),jiang2023crossmodalimplicitrelationreasoning,ICFG-PEDES,56.74,75.72,82.26,31.84,5.03,150,"IRRA CVPR 2023 (CVF open access) Table 2, row Baseline (CLIP-ViT-B/16)"
+IRRA,jiang2023crossmodalimplicitrelationreasoning,RSTPReid,60.20,81.30,88.20,47.17,25.28,195,"IRRA CVPR 2023 (CVF open access) Table 3; trainable: UP-Person arXiv:2504.10084v1 Table IV, DM-Adapter AAAI 2025 Table 2"
+IRRA,jiang2023crossmodalimplicitrelationreasoning,ICFG-PEDES,63.46,80.25,85.82,38.06,7.93,195,"IRRA CVPR 2023 (CVF open access) Table 2"
+CSKT,liu2024clipbasedsynergisticknowledgetransfer,RSTPReid,57.75,81.30,88.35,46.43,,12,"CSKT arXiv:2309.09496v2 (ICASSP 2024 accepted version) Table 3; trainable: same paper Table 4"
+CSKT,liu2024clipbasedsynergisticknowledgetransfer,ICFG-PEDES,58.90,77.31,83.56,33.87,,12,"CSKT arXiv:2309.09496v2 Table 2"
+DM-Adapter,liu2025dmadapterdomainawaremixtureofadapterstextbased,RSTPReid,60.00,82.10,87.90,47.37,,16,"DM-Adapter AAAI 2025 (ojs.aaai.org) Table 4; trainable: same paper Table 2"
+DM-Adapter,liu2025dmadapterdomainawaremixtureofadapterstextbased,ICFG-PEDES,62.64,79.53,85.32,36.50,,16,"DM-Adapter AAAI 2025 (ojs.aaai.org) Table 3"
+UP-Person,liu2025uppersonunifiedparameterefficienttransfer,RSTPReid,63.15,83.45,89.75,48.15,,7.4,"UP-Person arXiv:2504.10084v1 Table III, row ViT-16/B; trainable: same paper Table IV. TCSVT version not checked (paywalled)"
+UP-Person,liu2025uppersonunifiedparameterefficienttransfer,ICFG-PEDES,65.02,80.98,86.16,38.32,,7.4,"UP-Person arXiv:2504.10084v1 Table II, row ViT-16/B"

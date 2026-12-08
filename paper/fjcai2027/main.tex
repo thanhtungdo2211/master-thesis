@@ -142,7 +142,7 @@
 % ======================= END OF OFFICIAL TEMPLATE PREAMBLE =======================
 % Paper-specific additions below: content macros only, no change to fonts, margins or header.
 \usepgfplotslibrary{groupplots}
-\IEEEoverridecommandlockouts % needed for the funding \thanks in the title (IEEEtran conference mode)
+\usepackage{algorithm} % Algorithm 1 float (algorithmic is loaded by the template)
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
 % Every experimental number comes from paper/results/ through this generated file.
 \input{../generated/fjcai/macros.tex}
@@ -155,12 +155,11 @@
 
 \fancyhead[RE,LO]{\centering{\small{\textit{Hội thảo khoa học Quốc gia về Trí tuệ nhân tạo 2027 (FJCAI) - Đà Nẵng, 8-9/4/2027}}}}
 
-\title{Federated Parameter-Efficient Fine-Tuning of CLIP for Text-Based Person Search: An Empirical Study with Camera-Level Clients
-\thanks{This material is based upon work supported by the Air Force Office of Scientific Research under award number FA2386-23-1-4064.}}
+\title{Federated LoRA Fine-Tuning of CLIP for Text-Based Person Search with Camera-Level Clients}
 
 \author{\IEEEauthorblockN{Thanh-Tung Do, Thi Ngoc Diep Do, Thanh-Hai Tran}
 	\IEEEauthorblockA{School of Electrical and Electronic Engineering, Hanoi University of Science and Technology, Hanoi, Vietnam}
-	\IEEEauthorblockA{Email: tung.dt252432m@sis.hust.edu.vn, diep.dothingoc@hust.edu.vn, hai.tranthithanh1@hust.edu.vn}
+	\IEEEauthorblockA{Email: diep.dothingoc@hust.edu.vn}
 }
 
 \maketitle
@@ -175,6 +174,10 @@
 \input{sections/04_setup}
 \input{sections/05_results}
 \input{sections/06_conclusion}
+
+% Funding and email follow the lab's RIVF 2026 paper (same supervisors); to confirm with them.
+\section*{Acknowledgment}
+This material is based upon work supported by the Air Force Office of Scientific Research under award number FA2386-23-1-4064.
 
 \balance
 \bibliographystyle{IEEEtran}

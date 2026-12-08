@@ -119,9 +119,9 @@ def inline(s):
     s = expand_macros(s)
     s = replace_cmd(s, "IfFileExists", if_file_exists, nargs=3)
     s = replace_cmd(s, "todo", lambda a: f"**[TODO: {a}]**")
-    # cite.sty sorts the numbers of a multi-key \cite, so sort them here too.
-    s = replace_cmd(s, "cite", lambda a: ", ".join(
-        f"[{n}]" for n in sorted(int(cites[k.strip()]) for k in a.split(","))))
+    # cite.sty sorts the numbers of a multi-key \cite and compresses runs of three or more
+    # ([6]--[9] in IEEEtran), so do the same here.
+    s = replace_cmd(s, "cite", lambda a: cite_list(sorted(int(cites[k.strip()]) for k in a.split(","))))
     s = replace_cmd(s, "ref", lambda a: labels[a])
     s = replace_cmd(s, "label", lambda a: "")
     s = replace_cmd(s, "textbf", lambda a: f"**{a}**")
@@ -139,6 +139,17 @@ def inline(s):
     s = re.sub(r"(?<!\\)~", " ", s)
     s = s.replace("\\relax", "").replace("\\newblock", "")
     return s
+
+
+def cite_list(nums):
+    out, i = [], 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
+            j += 1
+        out += [f"[{nums[i]}]\u2013[{nums[j]}]"] if j - i >= 2 else [f"[{n}]" for n in nums[i:j + 1]]
+        i = j + 1
+    return ", ".join(out)
 
 
 def protect_math(s, fn):
@@ -162,8 +173,19 @@ def md_table(tex):
     # resolve multi-line cells before splitting rows on \\
     body = replace_cmd(body, "shortstack", lambda x: x.replace("\\\\", " "), opt=True)
     body = replace_cmd(body, "multirow", lambda x, y, z: z, nargs=3)
+    body = re.sub(r"\\cmidrule(\([^)]*\))?\{[^}]*\}", "", body)
     rows = [r.strip() for r in body.split("\\\\") if r.strip()]
+    # a group header row (\multicolumn) is merged into the column header below it
+    group = None
+    if "\\multicolumn" in rows[0]:
+        group = []
+        for c in rows[0].split("&"):
+            m = re.match(r"\s*\\multicolumn\{(\d+)\}\{[^}]*\}\{(.*)\}\s*$", c, re.S)
+            group += [m.group(2).strip()] * int(m.group(1)) if m else [c.strip()]
+        rows = rows[1:]
     cells = [[text(c.strip()) for c in r.split("&")] for r in rows]
+    if group:
+        cells[0] = [f"{text(g)} {h}".strip() for g, h in zip(group, cells[0])]
     width = max(len(r) for r in cells)
     cells = [r + [""] * (width - len(r)) for r in cells]
     lines = ["| " + " | ".join(cells[0]) + " |", "|" + "---|" * width]
@@ -240,7 +262,7 @@ def convert(src):
             return "\n\n" + key + "\n\n"
         return fn
 
-    for env in ("figure*", "figure", "table"):
+    for env in ("figure*", "figure", "table", "algorithm"):
         each(env, stash(env))
 
     def equation(body):
@@ -279,12 +301,44 @@ def convert(src):
     return md
 
 
+def md_algorithm(body):
+    """algorithmic -> numbered blockquote lines (math stays inline for the Markdown renderer)."""
+    alg = body[body.index("\\begin{algorithmic}") + len("\\begin{algorithmic}"):
+               body.index("\\end{algorithmic}")]
+    alg = re.sub(r"^\s*\[\d+\]", "", alg)
+    toks = list(re.finditer(r"\\(REQUIRE|STATE|FOR|ENDFOR|RETURN)(?![A-Za-z])", alg))
+    out, depth, n = [], 0, 0
+    for i, t in enumerate(toks):
+        rest = alg[t.end():toks[i + 1].start() if i + 1 < len(toks) else len(alg)].strip()
+        name = t.group(1)
+        if name == "REQUIRE":
+            out.append("**Require:** " + text(rest))
+            continue
+        if name == "ENDFOR":
+            depth -= 1
+            line = "**end for**"
+        elif name == "FOR":
+            arg, _ = group(rest, rest.index("{"))
+            line = "**for** " + text(arg.replace("\\TO", "**to**")) + " **do**"
+        elif name == "RETURN":
+            line = "**return** " + text(rest)
+        else:
+            line = text(rest)
+        n += 1
+        out.append(f"{n}: " + "&nbsp;" * 4 * depth + line)
+        if name == "FOR":
+            depth += 1
+    return "\n".join("> " + line + "  " for line in out)
+
+
 def convert_float(env, body):
     cap = caption_of(body)
     lab = re.search(r"\\label\{([^}]*)\}", body).group(1)
     if env == "table":
         tab = re.search(r"\\input\{\\gen\{([^}]*)\}\}", body).group(1)
         return f"**Table {labels[lab]}.** {cap}\n\n" + md_table(read(os.path.join(GEN, tab)))
+    if env == "algorithm":
+        return f"**Algorithm {labels[lab]}.** {cap}\n\n" + md_algorithm(body)
     k = body.index("\\begin{tikzpicture}")
     m = body.index("\\end{tikzpicture}") + len("\\end{tikzpicture}")
     path = render_figure(body[k:m], f"fig{labels[lab]}")
@@ -342,6 +396,8 @@ def main():
         if name == "00_abstract":
             continue
         parts.append(convert(read(os.path.join(PAPER, "sections", name + ".tex"))))
+    for title, body in re.findall(r"\\section\*\{([^}]*)\}\s*(.*?)\n\s*\n", main_tex, re.S):
+        parts.append(f"## {title}\n\n{text(body)}")
     parts.append(references())
     md = re.sub(r"\n{3,}", "\n\n", "\n\n".join(parts)) + "\n"
     leftover = sorted(set(re.findall(r"\\[A-Za-z]+", re.sub(r"\$[^$]*\$", "", re.sub(r"\$\$.*?\$\$", "", md, flags=re.S)))))

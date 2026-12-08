@@ -89,7 +89,7 @@ def f2(x):
 
 
 def thousands(n):
-    return f"{n:,}".replace(",", "\\,")
+    return f"{n:,}"  # comma separator, as in the hand-typed numbers of the text
 
 
 # ---------------------------------------------------------------- main runs
@@ -213,10 +213,11 @@ part = {}
 for key, (imgs, caps) in PARTS.items():
     steps = sum(n // BATCH for n in caps)
     wsteps = sum(n * (n // BATCH) for n in caps) / sum(caps)
-    part[key] = dict(k=len(imgs), lo=min(imgs), hi=max(imgs), cv=cv(imgs), steps=steps,
+    # Table I counts image-text pairs (n_k, the FedAvg weight), not images
+    part[key] = dict(k=len(imgs), lo=min(caps), hi=max(caps), cv=cv(caps), steps=steps,
                      wsteps=wsteps, n_img=sum(imgs), n_cap=sum(caps))
     macro(key + "Steps", str(steps))
-    macro(key + "Wsteps", f"{wsteps:.1f}")
+    macro(key + "Wsteps", f"{wsteps:.0f}" if abs(wsteps - round(wsteps)) < 1e-9 else f"{wsteps:.1f}")
     macro(key + "ImgLo", thousands(min(imgs)))
     macro(key + "ImgHi", thousands(max(imgs)))
     macro(key + "Cv", f"{cv(imgs):.3f}")
@@ -225,12 +226,12 @@ for ds in ("Rstp", "Icfg"):
     cam, iid = part[ds + "Cam"], part[ds + "Iid"]
     assert cam["n_img"] == iid["n_img"] and cam["n_cap"] == iid["n_cap"], ds
     cen_steps = cam["n_cap"] // BATCH
-    part[ds + "Cen"] = dict(k=1, lo=cam["n_img"], hi=cam["n_img"], cv=0.0, steps=cen_steps,
+    part[ds + "Cen"] = dict(k=1, lo=cam["n_cap"], hi=cam["n_cap"], cv=0.0, steps=cen_steps,
                             wsteps=float(cen_steps), n_img=cam["n_img"], n_cap=cam["n_cap"])
     macro(ds + "CenSteps", str(cen_steps))
     macro(ds + "TrainImg", thousands(cam["n_img"]))
     macro(ds + "TrainCap", thousands(cam["n_cap"]))
-    macro(ds + "CamRatio", f"{cam['hi'] / cam['lo']:.0f}")
+    macro(ds + "CamRatio", f"{cam['hi'] / cam['lo']:.0f}")  # same for images and pairs (2 or 1 per image)
 macro("RstpIds", thousands(load("partition_stats.json")["total_train_identities"]))
 
 # cross-check against the values the training session measured from client_loss.csv
@@ -245,9 +246,9 @@ for key, prefix in (("RstpCam", "B5c"), ("IcfgCam", "I5"), ("IcfgIid", "I3"), ("
 
 with open(os.path.join(OUT, "tab_partition.tex"), "w") as f:
     f.write("\\begin{tabular}{@{}llrrrrr@{}}\n\\toprule\n"
-            "Dataset & Setting & Clients & Images/client & CV & Steps & W.\\ steps\\\\\n\\midrule\n")
+            "Dataset & Setting & Clients & Pairs/client & CV & Steps & W.\\ steps\\\\\n\\midrule\n")
     for ds, name in (("Rstp", "RSTPReid"), ("Icfg", "ICFG-PEDES")):
-        for s, label in (("Cam", "Camera"), ("Iid", "IID"), ("Cen", "Centralized")):
+        for s, label in (("Cam", "Non-IID (camera)"), ("Iid", "IID (random)"), ("Cen", "Centralized")):
             p = part[ds + s]
             rng = thousands(p["lo"]) if p["lo"] == p["hi"] else f"{thousands(p['lo'])}--{thousands(p['hi'])}"
             first = f"\\multirow{{3}}{{*}}{{{name}}}" if s == "Cam" else ""
@@ -262,13 +263,17 @@ with open(os.path.join(OUT, "tab_main.tex"), "w") as f:
             "Dataset & Setting & R@1 & R@5 & R@10 & mAP & mINP & Loss\\\\\n\\midrule\n")
     for ds, name in (("Rstp", "RSTPReid"), ("Icfg", "ICFG-PEDES")):
         for s, label in (("Cen", "Centralized$^{\\ast}$" if ds == "Rstp" else "Centralized"),
-                         ("Iid", "FL, IID"), ("Cam", "FL, camera")):
+                         ("Iid", "IID (random)"), ("Cam", "Non-IID (camera)")):
             first = f"\\multirow{{3}}{{*}}{{{name}}}" if s == "Cen" else ""
             r = runs[ds + s]
             if r is None:
                 cells = [todo(runs_prefix[ds + s])] + [""] * 5
             else:
                 cells = [f2(r["final"][m]) for m in METRICS] + [f2(r["loss"])]
+                if s != "Cen":  # bold the better of the two FL partitions (not the loss)
+                    other = runs[ds + ("Iid" if s == "Cam" else "Cam")]
+                    cells = [f"\\textbf{{{c}}}" if i < len(METRICS) and r["final"][m] > other["final"][m] else c
+                             for i, (c, m) in enumerate(zip(cells, METRICS + ("Loss",)))]
             f.write(f"{first} & {label} & " + " & ".join(cells) + "\\\\\n")
         if ds == "Rstp":
             f.write("\\midrule\n")
@@ -387,7 +392,58 @@ for key, prefix in (("RstpCam", "B5c"), ("IcfgCam", "I5"), ("IcfgIid", "I3"), ("
     macro(key + "TopShare", f"{100 * sum(n for n, _, _ in top) / sum(n for n, _, _ in fin):.1f}")
 macro("nTopK", "four")
 
+# ---------------------------------------------------------------- published centralized results
+# Numbers reported by other papers. Each row of the CSV names its source (paper version and
+# table); they are not our measurements and never feed the macros of our own results.
+PUB_CSV = os.path.join(PAPER, "fjcai2027", "data", "published_results.csv")
+with open(PUB_CSV) as f:
+    pub_rows = list(csv.DictReader(f))
+pub = {}
+for row in pub_rows:
+    pub.setdefault((row["method"], row["cite_key"], row["trainable_M"]), {})[row["dataset"]] = row
+DS_NAMES = (("Rstp", "RSTPReid"), ("Icfg", "ICFG-PEDES"))
+for k, by_ds in pub.items():
+    assert set(by_ds) == {"RSTPReid", "ICFG-PEDES"}, k
+macro("nTrainableM", f"{tr / 1e6:.2f}")
+
+
+def mparams(m):
+    return f"{float(m):g}M"
+
+
+with open(os.path.join(OUT, "tab_published.tex"), "w") as f:
+    f.write("\\begin{tabular}{@{}lrcccc@{}}\n\\toprule\n"
+            " & & \\multicolumn{2}{c}{RSTPReid} & \\multicolumn{2}{c}{ICFG-PEDES}\\\\\n"
+            "\\cmidrule(lr){3-4}\\cmidrule(l){5-6}\n"
+            "Method & Trainable & R@1 & mAP & R@1 & mAP\\\\\n\\midrule\n")
+    for (name, key, m), by_ds in pub.items():
+        cells = [f"{float(by_ds[d][c]):.2f}" for _, d in DS_NAMES for c in ("R1", "mAP")]
+        f.write(f"{name}~\\cite{{{key}}} & {mparams(m)} & " + " & ".join(cells) + "\\\\\n")
+    f.write("\\midrule\n")
+    for s_key, label in (("Cen", "Ours, centralized"), ("Cam", "Ours, FL non-IID (camera)")):
+        cells = []
+        for ds, _ in DS_NAMES:
+            r = runs[ds + s_key]
+            star = "$^{\\ast}$" if ds + s_key == "RstpCen" else ""
+            cells += [f2(r["final"]["R@1"]) + star, f2(r["final"]["mAP"])]
+        f.write(f"{label} & {tr / 1e6:.2f}M & " + " & ".join(cells) + "\\\\\n")
+    f.write("\\bottomrule\n\\end{tabular}\n")
+
+# text macros, with the claims they support checked here
+clip = pub[("CLIP fine-tuning (InfoNCE)", "jiang2023crossmodalimplicitrelationreasoning", "150")]
+clip_rstp = float(clip["RSTPReid"]["R1"])
+cen_rstp, cam_rstp = runs["RstpCen"]["final"]["R@1"], runs["RstpCam"]["final"]["R@1"]
+assert cen_rstp > clip_rstp > cam_rstp
+macro("PubRstpCenOverClip", f2(cen_rstp - clip_rstp))
+macro("PubRstpCamBelowClip", f2(clip_rstp - cam_rstp))
+icfg_min = min(float(v["ICFG-PEDES"]["R1"]) for v in pub.values())
+assert runs["IcfgCen"]["final"]["R@1"] < icfg_min and runs["IcfgCam"]["final"]["R@1"] < icfg_min
+
 # ---------------------------------------------------------------- curves for the figure
+# ICFG-PEDES is evaluated every 5 rounds; RSTPReid is plotted on the same grid so the two
+# panels match (its every-round values still feed the gap macros above). The last
+# evaluated round is always kept.
+CURVE_STEP = 5
 for key, prefix, _, _ in RUNS:
     r = runs[key]
     p = os.path.join(OUT, f"curve_{key}.csv")
@@ -397,7 +453,10 @@ for key, prefix, _, _ in RUNS:
         continue
     with open(p, "w") as f:
         f.write("round,r1,map\n")
+        last = max(r["ev"])
         for rnd in sorted(r["ev"]):
+            if rnd % CURVE_STEP and rnd != last:
+                continue
             f.write(f"{rnd},{r['ev'][rnd]['R@1']:.4f},{r['ev'][rnd]['mAP']:.4f}\n")
 
 # ---------------------------------------------------------------- write macros

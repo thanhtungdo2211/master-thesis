@@ -1,7 +1,7 @@
 \section{Results and Analysis}\label{sec:results}
 
 \begin{table}[!t]
-\caption{Text-to-image retrieval (\%) at the last round and final training loss (for FL, the unweighted mean over clients). FL runs use fifteen clients and \nRounds{} rounds. $^{\ast}$\RstpCenRounds{} epochs.}
+\caption{Text-to-image retrieval (\%) at the last round and final training loss (for FL, the unweighted mean of the local losses of the clients). FL runs use fifteen clients and \nRounds{} rounds; bold marks the better FL partition. $^{\ast}$\RstpCenRounds{} epochs.}
 \label{tab:main}
 \centering
 \footnotesize
@@ -9,76 +9,52 @@
 \resizebox{\columnwidth}{!}{\input{\gen{tab_main.tex}}}
 \end{table}
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
 \centering
 \begin{tikzpicture}
 \begin{groupplot}[
-  group style={group size=3 by 1, horizontal sep=13mm},
-  width=0.355\textwidth, height=4.1cm,
+  group style={group size=2 by 1, horizontal sep=7mm},
+  width=0.56\columnwidth, height=3.9cm,
   tick label style={font=\tiny}, label style={font=\scriptsize}, title style={font=\scriptsize, yshift=-1.2ex},
   grid=major, grid style={black!10},
+  xlabel={Round}, xmin=2.5, xmax=27.5, xtick={5,10,15,20,25}, ymin=25, ymax=60,
   every axis plot/.append style={thick, mark size=1.2pt},
   legend style={font=\tiny, draw=none, fill=none, legend columns=-1, /tikz/every even column/.append style={column sep=2mm}},
 ]
-\nextgroupplot[title={(a) RSTPReid}, xlabel={Round}, ylabel={R@1 (\%)}, xmin=0, xmax=26, xtick={5,10,15,20,25}, ymin=20, ymax=60, legend to name=curvelegend]
+\nextgroupplot[title={(a) RSTPReid}, ylabel={R@1 (\%)}, legend to name=curvelegend]
 \addplot[black, mark=*] table[x=round, y=r1, col sep=comma] {\gen{curve_RstpCen.csv}};
 \addlegendentry{Centralized}
-\IfFileExists{\gen{curve_RstpIid.csv}}{%
-  \addplot[blue!70!black, mark=square*] table[x=round, y=r1, col sep=comma] {\gen{curve_RstpIid.csv}};}{%
-  \addplot[blue!70!black, mark=square*] coordinates {(-5,0)};}
-\addlegendentry{FL, IID}
+\addplot[blue!70!black, mark=square*] table[x=round, y=r1, col sep=comma] {\gen{curve_RstpIid.csv}};
+\addlegendentry{IID (random)}
 \addplot[red!70!black, mark=triangle*] table[x=round, y=r1, col sep=comma] {\gen{curve_RstpCam.csv}};
-\addlegendentry{FL, camera}
-\addlegendimage{only marks, red!70!black, mark=triangle*}
-\addlegendentry{camera client}
-\addlegendimage{only marks, blue!70!black, mark=square*}
-\addlegendentry{IID client}
-\nextgroupplot[title={(b) ICFG-PEDES}, xlabel={Round}, xmin=0, xmax=26, xtick={5,10,15,20,25}, ymin=20, ymax=60]
+\addlegendentry{Non-IID (camera)}
+\nextgroupplot[title={(b) ICFG-PEDES}]
 \addplot[black, mark=*] table[x=round, y=r1, col sep=comma] {\gen{curve_IcfgCen.csv}};
 \addplot[blue!70!black, mark=square*] table[x=round, y=r1, col sep=comma] {\gen{curve_IcfgIid.csv}};
 \addplot[red!70!black, mark=triangle*] table[x=round, y=r1, col sep=comma] {\gen{curve_IcfgCam.csv}};
-\nextgroupplot[title={(c) Final client loss}, xlabel={Image--text pairs of the client}, ylabel={Training loss}, xmode=log, ymin=0, ymax=23, log basis x=10]
-\addplot[only marks, red!70!black, mark=triangle, mark size=2pt] table[x=n, y=loss, col sep=comma] {\gen{clients_RstpCam.csv}};
-\addplot[only marks, red!70!black, mark=triangle*] table[x=n, y=loss, col sep=comma] {\gen{clients_IcfgCam.csv}};
-\addplot[only marks, blue!70!black, mark=square*] table[x=n, y=loss, col sep=comma] {\gen{clients_IcfgIid.csv}};
-\IfFileExists{\gen{clients_RstpIid.csv}}{%
-  \addplot[only marks, blue!70!black, mark=square, mark size=2pt] table[x=n, y=loss, col sep=comma] {\gen{clients_RstpIid.csv}};}{}
 \end{groupplot}
-\node[anchor=north] at ($(group c2r1.south) + (0,-7mm)$) {\pgfplotslegendfromname{curvelegend}};
+\node[anchor=north] at ($(group c1r1.south east)!0.5!(group c2r1.south west) + (0,-6mm)$) {\pgfplotslegendfromname{curvelegend}};
 \end{tikzpicture}
-\caption{(a, b) R@1 on the test set over rounds (epochs for centralized training); ICFG-PEDES is evaluated every five rounds. (c) Mean local training loss of each client in the last round against its size; hollow markers: RSTPReid, filled: ICFG-PEDES.\IfFileExists{\gen{curve_RstpIid.csv}}{}{ \todo{RSTPReid IID run (B3) pending.}}}
+\caption{R@1 on the test set every five rounds (epochs for centralized training).}
 \label{fig:curves}
-\end{figure*}
+\end{figure}
 
-\subsection{Cost of Federation}
-Table~\ref{tab:main} and Fig.~\ref{fig:curves}(a, b) report the main results. With camera clients, FL reaches \RstpCamRa{} R@1 on RSTPReid and \IcfgCamRa{} on ICFG-PEDES at the last round, which is \RstpGapCenCam{} and \IcfgGapCenCam{} points below centralized training (\RstpGapCenCamMap{} and \IcfgGapCenCamMap{} points of mAP). Measured against the IID control, which removes the effect of the partition, the cost is \RstpGapCenIid{} and \IcfgGapCenIid{} points. The cost of federation therefore depends strongly on the dataset, and it also evolves differently during training. On RSTPReid the R@1 gap narrows from \RstpGapAtFirst{} points at round \RstpGapRoundFirst{} to \RstpGapAtLastCommon{} at round \RstpGapRoundLastCommon{}, the last round of the centralized run. On ICFG-PEDES it opens within the first five rounds and then stays between \IcfgGapMin{} and \IcfgGapMax{} points. ICFG-PEDES has the larger and harder test set, and on it the centralized model fits the training data far more closely: its final training loss is \IcfgCenLoss{}, against \IcfgCamLoss{} for the camera clients.
+\subsection{Camera Split versus Random Split}
+Non-IID data is usually expected to degrade FedAvg~\cite{li2021federatedlearningnoniiddata}. On both datasets we observe the opposite. At the last round, the camera split exceeds the balanced random split by \RstpGapCamIid{} R@1 (\RstpGapCamIidMap{} mAP) on RSTPReid and by \IcfgGapCamIid{} R@1 (\IcfgGapCamIidMap{} mAP) on ICFG-PEDES, and it leads at every evaluated round (Fig.~\ref{fig:curves} shows every fifth round). The two runs share the configuration, the training images and the learning-rate trajectory, and they perform nearly the same number of steps per round (Table~\ref{tab:partition}).
 
-The gaps are measured at a fixed budget of \nRounds{} rounds. The final training loss of every federated run remains well above that of its centralized counterpart (Table~\ref{tab:main}), and the curves flatten as the cosine schedule anneals the learning rate, so the measured gaps are better read as upper bounds than as limits of FL. On RSTPReid, a longer federated run on camera clients with \REightRounds{} rounds and rank \REightRank{} reaches \REightRa{} R@1 (Table~\ref{tab:ablation}), above the \RstpCenRa{} of centralized training, although its rank and its number of rounds both differ from the main protocol. Whether the larger gap on ICFG-PEDES closes in the same way has not been tested.
+The camera split changes several factors at once: the visual domain of each client, the client sizes and with them the number of local steps, and the identity composition of each batch. Longer local trajectories are one possible explanation for its advantage. The random split gives each client only \RstpIidWsteps{} steps per round on RSTPReid and \IcfgIidWsteps{} on ICFG-PEDES. The largest cameras run \RstpCamMaxSteps{} and \IcfgCamMaxSteps{} steps and dominate the weighted average, which rises to \RstpCamWsteps{} and \IcfgCamWsteps{} steps. On both datasets, the ordering of the weighted local steps (centralized, camera, random) matches the ordering of accuracy. FedNova~\cite{wang2020tacklingobjectiveinconsistencyproblem} shows that FedAvg implicitly favors clients that take more local steps; in our runs, this bias does not prevent the camera split from reaching the higher accuracy. The present comparison does not separate the factors listed above.
 
-The communication price of these results is small. A complete federated run uploads \nCumUpMiB\,MiB across all clients and rounds, against an estimated \nCumFullGiB\,GiB if the full model were exchanged, and the adapted model adds no parameters at inference.
-
-\subsection{Camera Skew versus IID Data}
-Non-IID data is usually expected to degrade FedAvg~\cite{li2021federatedlearningnoniiddata}. On both datasets we observe the opposite: the camera split exceeds the IID split by \RstpGapCamIid{} R@1 (\RstpGapCamIidMap{} mAP) on RSTPReid and by \IcfgGapCamIid{} R@1 (\IcfgGapCamIidMap{} mAP) on ICFG-PEDES at the last round, and it leads at every evaluated round (Fig.~\ref{fig:curves}a, b). We verified that the two runs share the configuration, the training images and the learning-rate trajectory, and that they perform nearly the same number of steps per round.
-
-We hypothesize that this result stems from the length of the local trajectories rather than from the data distribution itself. Since the total computation per round is matched, splitting the data evenly into fifteen clients gives each client only \RstpIidWsteps{} steps per round on RSTPReid and \IcfgIidWsteps{} on ICFG-PEDES, whereas the largest cameras run \RstpCamMaxSteps{} and \IcfgCamMaxSteps{} steps and the large cameras dominate the weighted average, raising the weighted number of local steps to \RstpCamWsteps{} and \IcfgCamWsteps{} (Table~\ref{tab:partition}). On both datasets the ordering of the weighted local steps, centralized, camera and IID, matches the ordering of accuracy. This is consistent with FedNova~\cite{wang2020tacklingobjectiveinconsistencyproblem}, which shows that FedAvg implicitly favors clients that take more local steps; here that bias appears to be outweighed by the benefit of longer trajectories. A second explanation, that batches drawn from one camera contain more same-identity pairs and hence more SDM positives, is less consistent with the data, because centralized training draws random batches and still performs best. Since we did not run an IID control with fewer, larger clients, this explanation remains a hypothesis.
-
-\subsection{Client-Level Disparity}
-Camera skew does leave a trace at the level of individual clients. Fig.~\ref{fig:curves}(c) plots the mean local training loss of every client in the last round against the client size. The IID clients end within narrow bands, from \RstpIidLossLo{} to \RstpIidLossHi{} on RSTPReid and from \IcfgIidLossLo{} to \IcfgIidLossHi{} on ICFG-PEDES, whereas the camera clients spread from \IcfgCamLossLo{} to \IcfgCamLossHi{} on ICFG-PEDES and from \RstpCamLossLo{} to \RstpCamLossHi{} on RSTPReid. The \nTopK{} largest cameras, which hold \IcfgCamTopShare\% and \RstpCamTopShare\% of the training pairs, reach mean losses of \IcfgCamTopLoss{} and \RstpCamTopLoss{}, against \IcfgCamRestLoss{} and \RstpCamRestLoss{} for the remaining eleven cameras. The global model thus fits the large cameras best, which agrees with their dominant weight in FedAvg. Because the test sets are not split by camera, we cannot yet say whether this disparity in training loss also appears in retrieval accuracy per camera; the smallest cameras, whose few local steps contribute little to the average, are the natural place to look.
+\subsection{Gap to Centralized Training}
+At the last round, federated training on camera clients reaches \RstpCamRa{} R@1 on RSTPReid and \IcfgCamRa{} on ICFG-PEDES, \RstpGapCenCam{} and \IcfgGapCenCam{} points below the centralized references (\RstpGapCenCamMap{} and \IcfgGapCenCamMap{} points of mAP). On RSTPReid the centralized run ends after \RstpCenRounds{} epochs and the federated runs after \nRounds{} rounds, so this gap compares the two endpoints; at round \RstpGapRoundLastCommon{} it is \RstpGapAtLastCommon{} points. On ICFG-PEDES, where both settings follow the same schedule, the gap opens within the first five rounds and then stays between \IcfgGapMin{} and \IcfgGapMax{} points. The centralized model also fits its training data more closely, with final training losses of \RstpCenLoss{} and \IcfgCenLoss{} against \RstpCamLoss{} and \IcfgCamLoss{} for the camera clients (Table~\ref{tab:main}). At this round budget, the cost of federation is therefore small on RSTPReid and large on ICFG-PEDES.
 
 \begin{table}[!t]
-\caption{Ablations on RSTPReid (\%), last round unless marked as peak (round in parentheses). Rnd.: last evaluated round / planned horizon. $^{\dagger}$Main protocol.}
-\label{tab:ablation}
+\caption{Published centralized results (\%) on the same test splits, as reported by the authors, with the number of trainable parameters as reported in~\cite{liu2025uppersonunifiedparameterefficienttransfer}. All methods use CLIP ViT-B/16. $^{\ast}$\RstpCenRounds{} epochs.}
+\label{tab:published}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{\input{\gen{tab_ablation.tex}}}
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\columnwidth}{!}{\input{\gen{tab_published.tex}}}
 \end{table}
 
-\subsection{Learning-Rate Schedule}
-The cosine schedule suits centralized training, which peaks at epoch \LossSdmPeakEp{} on RSTPReid, but it restrains FL at a fixed number of rounds. Under a constant learning rate of $10^{-4}$, run with an earlier version of the training code, federated training on camera clients reaches \ConstRa{} R@1 after \nRounds{} rounds instead of \RstpCamRa{} (Table~\ref{tab:ablation}). Over \nRounds{} rounds the cosine schedule with warm-up applies the equivalent of \nLrBudgetCos{} rounds at the peak learning rate, against \nLrBudgetConst{} for the constant schedule. Two constant-LR runs with the same seed differ by \nNoiseLo{} to \nNoiseHi{} R@1 between rounds \nNoiseRoundLo{} and \nNoiseRoundHi{}, so the difference exceeds run-to-run noise; it nevertheless rests on a single seed. A schedule designed for centralized convergence is therefore not neutral in FL, and federated comparisons should fix the schedule, as our protocol does.
-
-\subsection{Choice of Loss}
-Table~\ref{tab:ablation} also compares SDM with two alternatives under centralized training: InfoNCE, which treats only the matching pair on the diagonal of the batch as positive, and a multi-positive cross-entropy (MPCE) that uses the same targets $q$ as SDM with the opposite direction of the Kullback--Leibler divergence. SDM gives the highest peak (\LossSdmPeak{} R@1) and the highest final accuracy (\LossSdmFinal), and loses only \LossSdmDrop{} points after its peak. InfoNCE and MPCE peak at epochs \LossInfoncePeakEp{} and \LossMpcePeakEp{} and then lose \LossInfonceDrop{} and \LossMpceDrop{} points. The SDM run spans \LossSdmHorizon{} epochs and the other two \LossMpceHorizon{}, so their final values are not taken at equal length; at epoch \LossSdmEnd{}, however, InfoNCE and MPCE are already down to \LossInfonceAtSdmEnd{} and \LossMpceAtSdmEnd{} R@1. Together with its compatibility with FedAvg, this supports SDM as the only loss of the federated pipeline.
-
-\subsection{Implications for Deployment}
-Three practical observations follow, each from a single seed. First, the cost of federation at a fixed number of rounds is dataset dependent, so it should be measured on data that resemble the target deployment rather than assumed from a smaller benchmark. Second, the learning-rate schedule should be set against the round budget, since a schedule that anneals early wastes rounds that FL still needs. Third, at matched computation, fewer and larger silos run longer local trajectories; operators that own several small cameras may therefore benefit from training them as one client, at the price of a global model that fits the largest silos best. Communication is not the bottleneck in any of these settings: one round costs each client \nUpMiB\,MiB of upload, whereas its computation is one local epoch.
+\subsection{Comparison with Published Results}
+Table~\ref{tab:published} places our runs next to published centralized methods. The comparison is not controlled. IRRA, CSKT, DM-Adapter and UP-Person train for 60 epochs with their own batch sizes and learning rates~\cite{jiang2023crossmodalimplicitrelationreasoning,liu2024clipbasedsynergisticknowledgetransfer,liu2025dmadapterdomainawaremixtureofadapterstextbased,liu2025uppersonunifiedparameterefficienttransfer}, and IRRA adds an identity loss and a masked language modeling branch. Our centralized reference trains \nTrainableM{}M parameters with the SDM loss alone for \nRounds{} epochs (\RstpCenRounds{} on RSTPReid). On RSTPReid it exceeds full fine-tuning of CLIP with InfoNCE by \PubRstpCenOverClip{} R@1, and the federated camera run ends \PubRstpCamBelowClip{} points below that baseline. On ICFG-PEDES, both of our runs remain below every published result.

@@ -1,0 +1,16 @@
+\begin{tabular}{@{}lrcccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{RSTPReid} & \multicolumn{2}{c}{ICFG-PEDES}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Method & Trainable & R@1 & mAP & R@1 & mAP\\
+\midrule
+CLIP fine-tuning (InfoNCE)~\cite{jiang2023crossmodalimplicitrelationreasoning} & 150M & 54.05 & 43.41 & 56.74 & 31.84\\
+IRRA~\cite{jiang2023crossmodalimplicitrelationreasoning} & 195M & 60.20 & 47.17 & 63.46 & 38.06\\
+CSKT~\cite{liu2024clipbasedsynergisticknowledgetransfer} & 12M & 57.75 & 46.43 & 58.90 & 33.87\\
+DM-Adapter~\cite{liu2025dmadapterdomainawaremixtureofadapterstextbased} & 16M & 60.00 & 47.37 & 62.64 & 36.50\\
+UP-Person~\cite{liu2025uppersonunifiedparameterefficienttransfer} & 7.4M & 63.15 & 48.15 & 65.02 & 38.32\\
+\midrule
+Ours, centralized & 0.49M & 56.95$^{\ast}$ & 45.42 & 53.91 & 30.89\\
+Ours, FL non-IID (camera) & 0.49M & 53.40 & 41.51 & 41.80 & 23.60\\
+\bottomrule
+\end{tabular}

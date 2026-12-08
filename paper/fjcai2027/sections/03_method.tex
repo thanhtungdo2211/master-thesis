@@ -1,63 +1,58 @@
 \section{Federated LoRA Fine-Tuning of CLIP}\label{sec:method}
 
-Fig.~\ref{fig:pipeline} summarizes the pipeline. A server holds the global LoRA parameters and a learning-rate schedule; every client holds the images and descriptions of one camera and an identical frozen copy of CLIP. Training proceeds in rounds, and only the LoRA parameters travel between the server and the clients.
+\textbf{Problem setting.} There are $K$ clients, one per camera. Client $k$ holds a set $\mathcal{D}_k$ of $n_k$ image--text pairs $(I_i, T_i, y_i)$, where $y_i$ is the identity of the person, and $N=\sum_k n_k$. The goal is an image encoder and a text encoder whose cosine similarity ranks first, for a description of a person unseen during training, the gallery images of that person. The data stay on the clients, and only the trainable parameters $\theta$ travel between the clients and the server. Algorithm~\ref{alg:fedlora} summarizes the training procedure.
 
-\begin{figure}[!t]
-\centering
-\begin{tikzpicture}[font=\scriptsize,
-  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt},
-  srv/.style={box, fill=green!8, draw=green!45!black, text width=0.84\columnwidth},
-  cli/.style={box, fill=blue!6, draw=blue!50!black, minimum width=0.25\columnwidth, minimum height=8mm},
-  frz/.style={box, fill=black!5, draw=black!50, text width=0.34\columnwidth, minimum height=9mm},
-  arr/.style={-{Stealth[length=1.8mm]}, thick, draw=black!70}]
-\node[srv] (S) at (0,0) {\textbf{Server}: global LoRA state $\theta^{t}$, learning rate $\eta_t$ (warm-up, then cosine)\\
-FedAvg: $\theta^{t+1}=\sum_{k} \frac{n_k}{N}\,\theta_k^{t+1}$ ($n_k$: image--text pairs of client $k$)};
-\node[cli] (c1) at (-2.5,-1.6) {Client 1\\(camera 1)};
-\node[cli] (c2) at (0,-1.6) {Client $k$\\(camera $k$)};
-\node[cli] (c3) at (2.5,-1.6) {Client 15\\(camera 15)};
-\node at ($(c1)!0.5!(c2)$) {$\cdots$};
-\node at ($(c2)!0.5!(c3)$) {$\cdots$};
-\foreach \c in {c1,c2,c3}{
-  \draw[arr] ([xshift=-3mm]S.south -| \c.north) -- ([xshift=-3mm]\c.north);
-  \draw[arr, dashed, draw=red!60!black] ([xshift=3mm]\c.north) -- ([xshift=3mm]S.south -| \c.north);
-}
-\node[frz] (ie) at (-1.6,-3.25) {Image encoder ViT-B/16\\frozen $+$ \textcolor{orange!70!black}{\textbf{LoRA}} on $Q,K,V,O$};
-\node[frz] (te) at (1.6,-3.25) {Text encoder\\frozen $+$ \textcolor{orange!70!black}{\textbf{LoRA}} on $Q,K,V,O$};
-\node[box, fill=yellow!12, draw=yellow!50!black, text width=0.74\columnwidth] (L) at (0,-4.35) {SDM loss on the image--text similarity matrix of the batch};
-\draw[arr] (ie.south) -- (ie.south |- L.north);
-\draw[arr] (te.south) -- (te.south |- L.north);
-\node[draw=blue!50!black, densely dotted, rounded corners, fit=(ie)(te)(L), inner sep=2mm] (F) {};
-\draw[densely dotted, thick, blue!50!black] (c2.south) -- (F.north);
-\node[anchor=north, align=center] at (0,-4.95) {Down: $\theta^{t}$, $\eta_t$\qquad\textcolor{red!60!black}{Up: $\theta_k^{t+1}$ (\nUpMiB\,MiB)}\\Local training: one epoch with a fresh AdamW};
-\end{tikzpicture}
-\caption{One communication round. CLIP is frozen and shared by all clients; only the \nTrainable{} LoRA parameters are trained and exchanged.}
-\label{fig:pipeline}
-\end{figure}
+\begin{algorithm}[!t]
+\caption{Federated LoRA fine-tuning of CLIP}\label{alg:fedlora}
+\begin{algorithmic}[1]
+\REQUIRE clients $k=1,\dots,K$ with data $\mathcal{D}_k$; rounds $T$; peak learning rate $\eta$
+\STATE Freeze CLIP on every client; initialize the LoRA factors $\theta^{1}$ ($A$ Kaiming-uniform, $B=0$)
+\FOR{$t=1$ \TO $T$}
+\STATE Server: compute $\eta_t$ (warm-up, then cosine); send $\theta^{t}$ and $\eta_t$ to all clients
+\FOR{each client $k$, in parallel}
+\STATE $\theta_k \leftarrow \theta^{t}$; create a new AdamW optimizer with learning rate $\eta_t$
+\FOR{each batch of $b$ pairs of $\mathcal{D}_k$ (one epoch)}
+\STATE Update $\theta_k$ by one AdamW step on $\mathcal{L}$ (Eq.~\ref{eq:sdmloss})
+\ENDFOR
+\STATE Upload $\theta_k^{t+1}\leftarrow\theta_k$ (\nUpMiB\,MiB)
+\ENDFOR
+\STATE Server: $\theta^{t+1}\leftarrow\sum_{k}\frac{n_k}{N}\,\theta_k^{t+1}$ (Eq.~\ref{eq:fedavg})
+\ENDFOR
+\RETURN CLIP with the LoRA factors $\theta^{T+1}$
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Model and Low-Rank Adaptation}
-The backbone is the released CLIP ViT-B/16~\cite{radford2021learningtransferablevisualmodels,dosovitskiy2021imageworth16x16words}. Following IRRA and its successors, images are resized to $\nImgH\times\nImgW$ pixels to preserve the aspect ratio of a standing person, and the pre-trained $14\times14$ grid of position embeddings is resampled by bicubic interpolation to the resulting $24\times8$ patch grid. Descriptions are truncated to \nTextLen{} tokens. The global image and text features are the projected class and end-of-text tokens of the two encoders.
+The backbone is the released CLIP ViT-B/16~\cite{radford2021learningtransferablevisualmodels,dosovitskiy2021imageworth16x16words}. Following IRRA~\cite{jiang2023crossmodalimplicitrelationreasoning} and its successors, images are resized to $\nImgH\times\nImgW$ pixels to preserve the aspect ratio of a standing person, and the pre-trained $14\times14$ grid of position embeddings is resampled by bicubic interpolation to the resulting $24\times8$ patch grid. Descriptions are truncated to \nTextLen{} tokens. The global image and text features are the projected class and end-of-text tokens of the two encoders.
 
 All pre-trained weights stay frozen. Every query, key, value and output projection $W$ of the multi-head attention layers in both encoders is replaced by
 \begin{equation}\label{eq:lora}
 W x + \frac{\alpha}{r} B A x, \quad A \in \mathbb{R}^{r\times d_{\mathrm{in}}},\; B \in \mathbb{R}^{d_{\mathrm{out}}\times r},
 \end{equation}
-with rank $r=\nRank$ and $\alpha=\nAlpha$~\cite{hu2021loralowrankadaptationlarge}. $A$ is initialized Kaiming-uniform and $B$ with zeros, so training starts exactly from pre-trained CLIP. This gives \nLoraModules{} adapted projections and \nTrainable{} trainable parameters, \nTrainPct\% of the \nTotalParams{} parameters of the model. Since $BA$ can be merged into $W$ after training, the adapted model has no inference overhead.
+with rank $r=\nRank$ and $\alpha=\nAlpha$~\cite{hu2021loralowrankadaptationlarge}. Because $B$ starts at zero, training starts exactly from pre-trained CLIP. This gives \nLoraModules{} adapted projections and \nTrainable{} trainable parameters, \nTrainPct\% of the \nTotalParams{} parameters of the model. After training, $BA$ can be merged into $W$, so the adapted model has the inference cost of the original one.
 
 \subsection{Training Objective}
-Each client minimizes the SDM loss~\cite{jiang2023crossmodalimplicitrelationreasoning}. For a batch of $b$ image--text pairs with identity labels, let $s_{ij}$ be the cosine similarity between the global features of image $i$ and description $j$, $y_{ij}=1$ if pairs $i$ and $j$ share an identity and $0$ otherwise, and
+Each client minimizes the SDM loss~\cite{jiang2023crossmodalimplicitrelationreasoning}. For a batch of $b$ pairs, let $s_{ij}$ be the cosine similarity between the global features of image $i$ and description $j$, and
 \begin{equation}\label{eq:sdm}
-p_{ij}=\frac{\exp(s_{ij}/\tau)}{\sum_{m=1}^{b}\exp(s_{im}/\tau)},\qquad q_{ij}=\frac{y_{ij}}{\sum_{m=1}^{b}y_{im}}.
+\begin{aligned}
+p_{ij}&=\frac{\exp(s_{ij}/\tau)}{\sum_{m=1}^{b}\exp(s_{im}/\tau)},\\
+q_{ij}&=\frac{\mathbf{1}[y_i=y_j]}{\sum_{m=1}^{b}\mathbf{1}[y_i=y_m]},
+\end{aligned}
 \end{equation}
 The loss is the bidirectional Kullback--Leibler divergence
 \begin{equation}\label{eq:sdmloss}
 \mathcal{L}=\mathcal{L}_{i2t}+\mathcal{L}_{t2i},\quad \mathcal{L}_{i2t}=\frac{1}{b}\sum_{i=1}^{b}\sum_{j=1}^{b}p_{ij}\log\frac{p_{ij}}{q_{ij}+\epsilon},
 \end{equation}
-where $\mathcal{L}_{t2i}$ is defined symmetrically from the similarities of each description to the images of the batch, $\epsilon=10^{-8}$ avoids $\log 0$, and the temperature is fixed to $\tau=\nTemp$, as in IRRA.
+where $\mathbf{1}[\cdot]$ is the indicator function, $\mathcal{L}_{t2i}$ applies the same construction to the similarities of each description with the images of the batch, $\epsilon=10^{-8}$ avoids $\log 0$, and $\tau=\nTemp$, as in IRRA.
 
-SDM suits FL for two reasons. It has no learnable parameters, and it depends on identity labels only through the relation $y_{ij}$ inside a batch, which is invariant to how each client numbers its identities. In contrast, the identity classification loss used by IRRA needs a classifier with one output per training identity, which cannot be averaged across clients that hold different identity sets, and IRRA's masked-language reasoning branch adds a cross-modal module that every client would have to transmit as well. Unlike the InfoNCE loss of CLIP~\cite{oord2019representationlearningcontrastivepredictive}, SDM also treats different descriptions of the same person in a batch as positives rather than negatives.
+SDM suits FL for two reasons. It has no learnable parameters, and it uses the identity labels only through the relation $y_i=y_j$ within a batch, which does not depend on how each client numbers its identities. The identity classification loss of IRRA instead needs a classifier with one output per training identity, which cannot be averaged across clients that hold different identities, and IRRA's masked-language branch adds a cross-modal module that every client would also have to transmit. SDM also treats all descriptions of the same person in a batch as positives, whereas the InfoNCE loss of CLIP~\cite{radford2021learningtransferablevisualmodels,oord2019representationlearningcontrastivepredictive} treats every pair except the matching one as a negative; IRRA reports higher R@1 with SDM than with InfoNCE fine-tuning on all three TBPS benchmarks~\cite{jiang2023crossmodalimplicitrelationreasoning}.
 
 \subsection{Federated Optimization}
-In round $t$ the server computes the learning rate $\eta_t$, which rises linearly during the first \nWarmup{} rounds and then follows a cosine decay to \nLrMinRatio{} times its peak, and broadcasts it with $\theta^t$. Every client takes part in every round, as each camera is a stable silo. Client $k$ starts from $\theta^t$, builds a fresh AdamW optimizer, and trains for one local epoch over its $n_k$ image--text pairs; clients therefore keep no optimizer state between rounds. The server then averages the returned parameters with weights $n_k/N$, where $N=\sum_k n_k$ (Fig.~\ref{fig:pipeline}). Because the schedule is set per round on the server, all clients of a round share $\eta_t$, and the federated and centralized runs follow the same learning-rate trajectory. The two LoRA factors are averaged separately, as in FedIT~\cite{zhang2024buildingfederatedgptfederated}; the product of the averaged factors differs from the average of the products, and we keep this simple scheme as the reference.
+In round $t$ the server computes the learning rate $\eta_t$, which rises linearly during the first \nWarmup{} rounds and then follows a cosine decay to \nLrMinRatio{} times its peak, and broadcasts it with $\theta^t$. Every client takes part in every round, since each camera is a stable silo. Client $k$ starts from $\theta^t$, builds a fresh AdamW optimizer and trains for one local epoch, so clients keep no optimizer state between rounds. The server then averages the returned parameters as in FedAvg~\cite{mcmahan2023communicationefficientlearningdeepnetworks},
+\begin{equation}\label{eq:fedavg}
+\theta^{t+1}=\sum_{k=1}^{K}\frac{n_k}{N}\,\theta_k^{t+1}.
+\end{equation}
+Because the server sets the learning rate per round, all clients of a round share $\eta_t$, and runs with the same number of rounds follow the same learning-rate trajectory. The two LoRA factors are averaged separately, as in FedIT~\cite{zhang2024buildingfederatedgptfederated}. The product of the averaged factors differs from the average of the products; we keep this simple scheme as the reference.
 
 \subsection{Communication Cost}
-A client uploads its LoRA parameters once per round, which is \nUpMiB\,MiB in 32-bit floating point, whereas exchanging the \nFullParams{} parameters of the full model would require \nFullMiB\,MiB, \nUpRatio{} times more. With fifteen clients and \nRounds{} rounds, a complete training run uploads \nCumUpMiB\,MiB in total, compared with an estimated \nCumFullGiB\,GiB for full-model exchange.
+A client uploads \nUpMiB\,MiB of 32-bit LoRA parameters per round. Exchanging the \nFullParams{} parameters of the full model in the same precision would take an estimated \nFullMiB\,MiB, \nUpRatio{} times more. With fifteen clients and \nRounds{} rounds, one training run uploads \nCumUpMiB\,MiB in total, against an estimated \nCumFullGiB\,GiB for full-model exchange.
