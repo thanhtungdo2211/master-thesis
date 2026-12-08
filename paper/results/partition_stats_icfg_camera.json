@@ -1,0 +1,102 @@
+{
+  "summary": {
+    "n_clients": 15,
+    "images_min": 190,
+    "images_max": 8095,
+    "images_mean": 2311.4666666666667,
+    "cv_images": 1.0603612103864057,
+    "mean_pairwise_jaccard_pid": 0.11155547495529756
+  },
+  "clients": [
+    {
+      "client": "1",
+      "n_images": 8095,
+      "n_ids": 2222,
+      "n_captions": 8095
+    },
+    {
+      "client": "2",
+      "n_images": 190,
+      "n_ids": 35,
+      "n_captions": 190
+    },
+    {
+      "client": "3",
+      "n_images": 379,
+      "n_ids": 168,
+      "n_captions": 379
+    },
+    {
+      "client": "4",
+      "n_images": 264,
+      "n_ids": 127,
+      "n_captions": 264
+    },
+    {
+      "client": "5",
+      "n_images": 6087,
+      "n_ids": 1984,
+      "n_captions": 6087
+    },
+    {
+      "client": "6",
+      "n_images": 726,
+      "n_ids": 247,
+      "n_captions": 726
+    },
+    {
+      "client": "7",
+      "n_images": 3478,
+      "n_ids": 1715,
+      "n_captions": 3478
+    },
+    {
+      "client": "8",
+      "n_images": 395,
+      "n_ids": 165,
+      "n_captions": 395
+    },
+    {
+      "client": "9",
+      "n_images": 308,
+      "n_ids": 112,
+      "n_captions": 308
+    },
+    {
+      "client": "10",
+      "n_images": 918,
+      "n_ids": 182,
+      "n_captions": 918
+    },
+    {
+      "client": "11",
+      "n_images": 2476,
+      "n_ids": 814,
+      "n_captions": 2476
+    },
+    {
+      "client": "12",
+      "n_images": 1051,
+      "n_ids": 598,
+      "n_captions": 1051
+    },
+    {
+      "client": "13",
+      "n_images": 3006,
+      "n_ids": 801,
+      "n_captions": 3006
+    },
+    {
+      "client": "14",
+      "n_images": 5973,
+      "n_ids": 1913,
+      "n_captions": 5973
+    },
+    {
+      "client": "15",
+      "n_images": 1326,
+      "n_ids": 634,
+      "n_captions": 1326
+    }
+  ]
+}
