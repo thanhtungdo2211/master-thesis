@@ -3,7 +3,7 @@
 
 ## 1. Loss Chart
 
-![per-client loss](../data/runs/B5_camera_lora4_v2_20260709/client_loss.png)
+![per-client loss](../../data/runs/B5_camera_lora4_v2_20260709/client_loss.png)
 
 **Insight**
 
@@ -65,7 +65,7 @@ Ngược lại, **client 13** (3,042 ảnh — không hề nhỏ, đứng thứ 
 Đã chạy thêm 1 run **không dùng Federated Learning** — toàn bộ 18,505 ảnh để chung 1 máy, train 20 epoch
 (~2.4 giờ). Đây là mốc để biết: phần accuracy bị mất đi **do phải chia dữ liệu ra 15 camera** là bao nhiêu.
 
-![centralized vs FL](../data/runs/C1_true_centralized_lora4_20261309/centralized_vs_fl.png)
+![centralized vs FL](../../data/runs/C1_true_centralized_lora4_20261309/centralized_vs_fl.png)
 
 **Con số**
 

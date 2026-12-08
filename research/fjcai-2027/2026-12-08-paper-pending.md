@@ -10,7 +10,7 @@ Các mục đã chốt ngày 2026-12-08:
 - Funding và email giữ như hiện tại, theo bài RIVF của lab: AFOSR nằm trong ACKNOWLEDGMENT, email chỉ ghi của cô Diệp.
 - UP-Person giữ số của bản arXiv v1; không đối chiếu bản TCSVT.
 - CLAUDE.md đã sửa: xóa TODO về baseline 54.05, thêm ngoại lệ BibTeX lấy từ trang proceedings chính thức.
-- Gói Overleaf: `python3 scripts/make_overleaf.py` tạo `FJCAI2027_overleaf.zip`.
+- Gói Overleaf và cách cập nhật: xem `research/fjcai-2027/2026-12-08-overleaf-runbook.md`.
 
 ## Đã làm (2026-12-08)
 

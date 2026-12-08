@@ -11,7 +11,7 @@ Bạn là session **viết paper** cho hội thảo FJCAI 2027. Một session kh
 1. **Không bịa số.** Mọi con số trong paper phải lấy từ một file trong `paper/results/`. Bảng kê file nằm ở `paper/results/README.md`; hãy đọc nó trước tiên. Số nào chưa có thì giữ `\todo{...}` hiển thị trong PDF, không đoán.
 2. **Phân quyền file:**
    - Bạn sở hữu `paper/fjcai2027/`, `paper/scripts/gen_tables.py`, `paper/generated/` và `paper/refs.bib`.
-   - Bạn **chỉ đọc**, không sửa: `paper/results/`, `experiments/`, `data/`, `reports/`.
+   - Bạn **chỉ đọc**, không sửa: `paper/results/`, `experiments/`, `data/`, `research/`.
    - Khi commit chỉ `git add <đường dẫn của bạn>`. **Không** dùng `git add -A` hay `git add .`.
    - Chỉ commit hoặc push khi người dùng yêu cầu.
 3. **Trích dẫn:** mọi `\cite` phải có trong `paper/refs.bib`. Muốn thêm entry thì dùng `fetch_bibtex.sh` của latex-document-skill (theo DOI hoặc arXiv), không viết bibtex từ trí nhớ.
@@ -61,10 +61,10 @@ Bạn là session **viết paper** cho hội thảo FJCAI 2027. Một session kh
 | File | Lấy gì |
 |---|---|
 | `paper/results/README.md` | Bảng kê mọi file số liệu, protocol, cảnh báo |
-| `reports/fjcai-run-plan.md` (mục 2, 3, 5, 7) | Protocol, định nghĩa 3 kiểu chia, bảng kết quả, nhận xét chính |
+| `research/fjcai-2027/2026-12-08-run-plan.md` (mục 2, 3, 5, 7) | Protocol, định nghĩa 3 kiểu chia, bảng kết quả, nhận xét chính |
 | `experiments/clip_lora_fedavg/REPORT.md` | Thiết kế pipeline, phân biệt C1 với C1-true, lý do chọn LoRA và SDM |
-| `reports/week-15.md`, `reports/week-15-brief.md` | Thống kê ICFG-PEDES và phân tích chia theo camera |
-| `reports/week-14-v2.md` | So sánh InfoNCE và SDM |
+| `research/weekly-reports/2026-11-25-week-15.md`, `research/weekly-reports/2026-12-02-week-15-brief.md` | Thống kê ICFG-PEDES và phân tích chia theo camera |
+| `research/weekly-reports/2026-11-04-week-14-v2.md` | So sánh InfoNCE và SDM |
 | `paper/main.tex`, `paper/sections/*.tex` | Báo cáo tiến độ cũ (12 trang, class article). Có thể tái dùng ý và câu, nhưng **số liệu trong đó dùng run LR constant cũ**, phải thay |
 | `paper/scripts/gen_tables.py`, `paper/generated/*` | Script sinh bảng hiện tại, **đang dùng B5_v1 (LR constant) ghép với C1true (cosine)**, cần viết lại |
 

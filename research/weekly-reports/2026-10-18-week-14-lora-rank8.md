@@ -70,7 +70,7 @@ mAP (%):
 - **Cả hai bão hoà ở cùng mức.** Từ round 24 đến 35, R@1 của r=8 chỉ dao động trong khoảng 57.05–57.40. r=4 v1 đứng ở 57.05 cả ở round 25 lẫn 30.
 - Cả hai đều vượt CLIP baseline trong IRRA README (54.05): r=4 v2 từ round 15 (lần eval đầu tiên vượt ngưỡng), r=8 từ round 12.
 
-![r4 vs r8](../data/runs/r8/r4_vs_r8.png)
+![r4 vs r8](../../data/runs/r8/r4_vs_r8.png)
 
 *Panel trái: R@1 theo round. Panel giữa: R@1 theo tổng uplink tích luỹ. Panel phải: CV của loss giữa 15 client.*
 

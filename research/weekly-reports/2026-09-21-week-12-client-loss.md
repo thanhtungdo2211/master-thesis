@@ -2,7 +2,7 @@
 
 > Dữ liệu: run thật `data/runs/B5_camera_lora4_v2_20260709/` (partition `camera`, `lora_rank=4`, `client_fraction=1.0` — cả 15 client tham gia mọi round, `local_epochs=1`, `batch_size=64`). Run đã hoàn thành **21/25 round** (dừng giữa chừng, có thể do Colab disconnect — `checkpoint.pt` cho phép resume tiếp).
 > Nguồn số liệu: `client_loss.csv` (315 dòng = 21 round × 15 client) và `log.csv`, đọc trực tiếp bằng script, không suy diễn.
-> Đối chiếu với hai báo cáo tuần trước: cấu trúc partition (`reports/week-11-partition.md`) và cơ chế FedAvg/LoRA (`reports/week-11.md`).
+> Đối chiếu với hai báo cáo tuần trước: cấu trúc partition (`research/weekly-reports/2026-08-27-week-11-partition.md`) và cơ chế FedAvg/LoRA (`research/weekly-reports/2026-08-25-week-11.md`).
 > **Bổ sung mục 7:** baseline centralized `data/runs/C1_true_centralized_lora4_20261309/` (20 round = 20 epoch, `--persistent_optimizer`, `--lr_schedule cosine`, `--eval_every 1`) — đã chạy xong, dùng để trả lời nhiệm vụ #3 của mục 8.
 
 ---
@@ -46,7 +46,7 @@ Tính mean/std/CV của loss **giữa 15 client** tại mỗi round (không ph�
 
 Client **14** (camera lớn nhất, 6,530 sample) luôn là client có loss thấp nhất ở **20/21 round**. Client **13** và **10** (2 trong số các client thuộc "Nhóm B" ở tuần 11) luân phiên là client có loss cao nhất ở toàn bộ 21 round.
 
-![per-client loss](../data/runs/B5_camera_lora4_v2_20260709/client_loss.png)
+![per-client loss](../../data/runs/B5_camera_lora4_v2_20260709/client_loss.png)
 
 **Panel bên phải — "Client loss heterogeneity per round" — đang thể hiện điều gì:**
 
@@ -86,7 +86,7 @@ Tương quan tuyến tính giữa **số sample của client** và **loss cuối
 
 ## 4. Phát hiện chính: loss tách thành **2 dải** đúng theo cấu trúc cụm đã tìm thấy ở tuần 11
 
-`week-11-partition.md` đã chỉ ra 15 camera-client tách thành 2 cụm gần như rời rạc về identity:
+`2026-08-27-week-11-partition.md` đã chỉ ra 15 camera-client tách thành 2 cụm gần như rời rạc về identity:
 - **Nhóm A** (client 1, 3, 5, 7, 14, 15 — 65.9% dữ liệu)
 - **Nhóm B** (client 2, 6, 8, 9, 10, 11, 12, 13 — 31.3% dữ liệu)
 - **Cầu nối**: client 4 (2.8%)
@@ -101,11 +101,11 @@ Tính mean loss riêng cho từng nhóm ở mỗi round:
 | 15 | 13.90 | 18.13 | 18.83 | 4.23 |
 | 21 | 12.79 | 17.34 | 17.86 | **4.55** |
 
-![loss theo cụm](../data/runs/B5_camera_lora4_v2_20260709/client_loss_by_group.png)
+![loss theo cụm](../../data/runs/B5_camera_lora4_v2_20260709/client_loss_by_group.png)
 
 **Gap giữa 2 nhóm tăng gần như đơn điệu suốt 21 round (2.58 → 4.55), không có dấu hiệu thu hẹp.** Đây là bằng chứng thực nghiệm trực tiếp — không còn là suy luận lý thuyết — cho vấn đề đã cảnh báo ở tuần 11:
 
-> *"Non-IID của partition này không đồng nhất — trong nhóm là domain skew, giữa nhóm là label skew gần như tách biệt hoàn toàn."* (week-11-partition.md, mục 3)
+> *"Non-IID của partition này không đồng nhất — trong nhóm là domain skew, giữa nhóm là label skew gần như tách biệt hoàn toàn."* (2026-08-27-week-11-partition.md, mục 3)
 
 Global model đang **học tốt cho Nhóm A và ngày càng bỏ lại Nhóm B phía sau**, dù Nhóm B vẫn đóng góp 31.3% dữ liệu và tham gia đầy đủ mọi round (`client_fraction=1.0`).
 
@@ -113,11 +113,11 @@ Global model đang **học tốt cho Nhóm A và ngày càng bỏ lại Nhóm B 
 
 ## 5. Vì sao lại như vậy — nối với 2 cơ chế đã phân tích ở tuần 11
 
-### 5.1 Trọng số hiệu dụng lệch bậc 2 (mục 5, `week-11-partition.md`)
+### 5.1 Trọng số hiệu dụng lệch bậc 2 (mục 5, `2026-08-27-week-11-partition.md`)
 
 Với `local_epochs=1`, mỗi client chạy $S_k = \lfloor n_k/64\rfloor$ bước; kết hợp hệ số gộp $n_k/N$, trọng số hiệu dụng $\propto n_k^2$. Nhóm A (client 14, 1, 5, 7 — 4 client lớn nhất hệ thống) chiếm phần lớn hơn hẳn trong tổng gradient trung bình so với tỉ lệ dữ liệu danh nghĩa. Kết quả: `global_state` mỗi round bị kéo mạnh về phía cực tiểu hoá loss của Nhóm A, còn Nhóm B chỉ đóng góp một phần nhỏ tương ứng — khớp chính xác với xu hướng loss quan sát được ở đây.
 
-### 5.2 LoRA aggregation bias có thể đang khuếch đại thêm (mục 3.4b, `week-11.md`)
+### 5.2 LoRA aggregation bias có thể đang khuếch đại thêm (mục 3.4b, `2026-08-25-week-11.md`)
 
 $\overline{B}\,\overline{A}$ (kết quả FedAvg trên factor LoRA) luôn có **rank ≤ r = 4**, trong khi tổng "đúng" của các update cục bộ có thể cần rank tới $K\cdot r$ nếu các client học theo hướng khác nhau. Nhóm A và Nhóm B gần như là 2 domain riêng biệt (ảnh người ở 2 khu vực camera khác nhau, gần như không chung identity) — rất có khả năng chúng cần 2 "hướng thích nghi" khác nhau trong không gian LoRA. Với rank bị nén xuống 4, global $\Delta W$ **không đủ chỗ để đồng thời biểu diễn tốt cả 2 domain** → phải đánh đổi, và vì Nhóm A áp đảo về trọng số hiệu dụng (mục 5.1), phần rank hiệu dụng bị chiếm ưu tiên cho Nhóm A.
 
@@ -125,7 +125,7 @@ $\overline{B}\,\overline{A}$ (kết quả FedAvg trên factor LoRA) luôn có **
 
 ### 5.3 Ngoại lệ đáng chú ý: client 2 và client 6
 
-Client 2 (112 sample, **chỉ 1 step/round** do `drop_last=True` cắt mất 42.9% dữ liệu — xem `week-11-partition.md` mục 5) và client 6 (776 sample, 12 step/round) đều thuộc Nhóm B nhưng có loss cuối cùng thấp bất thường so với các thành viên khác trong nhóm (12.60 và 14.72, gần mức Nhóm A). Tra lại ma trận containment ở tuần 11: cả hai đều có **containment rất cao với client 11** (0.94–0.95) — client lớn nhất trong Nhóm B. Suy đoán hợp lý: các client nhỏ này "ăn theo" (free-ride) chất lượng biểu diễn mà client 11 đóng góp cho các identity chung, chứ bản thân đóng góp trọng số của chúng gần như không đáng kể.
+Client 2 (112 sample, **chỉ 1 step/round** do `drop_last=True` cắt mất 42.9% dữ liệu — xem `2026-08-27-week-11-partition.md` mục 5) và client 6 (776 sample, 12 step/round) đều thuộc Nhóm B nhưng có loss cuối cùng thấp bất thường so với các thành viên khác trong nhóm (12.60 và 14.72, gần mức Nhóm A). Tra lại ma trận containment ở tuần 11: cả hai đều có **containment rất cao với client 11** (0.94–0.95) — client lớn nhất trong Nhóm B. Suy đoán hợp lý: các client nhỏ này "ăn theo" (free-ride) chất lượng biểu diễn mà client 11 đóng góp cho các identity chung, chứ bản thân đóng góp trọng số của chúng gần như không đáng kể.
 
 **Lưu ý về nhiễu:** với chỉ 1–12 step/round, giá trị `avg_loss` của các client này là ước lượng trên rất ít batch → nhiễu cao, không nên coi là tín hiệu hội tụ đáng tin cậy tương đương các client lớn (đây cũng là lý do khuyến nghị nhìn vào **gap theo nhóm** ở mục 4 làm kết luận chính, vì trung bình theo nhóm san bằng phần lớn nhiễu cấp-client này) — client 13 và 10, dù cũng nhỏ/vừa, lại luôn là 2 client tệ nhất bất chấp có containment cao với hầu hết Nhóm B, cho thấy bản thân việc "kết nối tốt trong nhóm" không đủ để đảm bảo loss thấp nếu cả nhóm đang bị model global đối xử bất lợi.
 
@@ -135,7 +135,7 @@ Client 2 (112 sample, **chỉ 1 step/round** do `drop_last=True` cắt mất 42.
 
 1. **R@1 tổng (56.20 ở round 20) là con số trung bình trên 200 identity test, không tách theo domain** — `evaluate.py` hiện chỉ đánh giá trên tập test tập trung, không biết identity nào "thuộc" Nhóm A hay Nhóm B. Vì vậy **không thể khẳng định trực tiếp từ R@1 rằng model đang retrieve kém hơn với người thuộc Nhóm B** — nhưng gap loss huấn luyện ngày càng doãng ra là dấu hiệu rủi ro rất cụ thể cho việc này, và có thể kiểm chứng bằng cách gắn nhãn cụm (A/B/bridge) cho identity trong tập test rồi tách R@1 theo cụm (việc nhỏ, có thể làm ngay).
 2. **Đóng góp 31.3% dữ liệu của Nhóm B đang bị "lãng phí" một phần** — họ tham gia đầy đủ (uplink, compute) mỗi round nhưng ảnh hưởng thực tế lên global model ngày càng giảm tương đối so với Nhóm A.
-3. Đây là bằng chứng thực nghiệm ủng hộ trực tiếp 2 hướng cải tiến đã đề xuất ở tuần 11 (`week-11-partition.md`, mục "Hướng khai thác"): **Clustered FL** (huấn luyện riêng cho Nhóm A/B, hoặc gộp theo cụm phát hiện được) và **FedNova normalization** (sửa trọng số hiệu dụng $n_k^2$) — nay có số liệu per-client cụ thể để dùng làm baseline so sánh "trước/sau" khi thử các hướng này.
+3. Đây là bằng chứng thực nghiệm ủng hộ trực tiếp 2 hướng cải tiến đã đề xuất ở tuần 11 (`2026-08-27-week-11-partition.md`, mục "Hướng khai thác"): **Clustered FL** (huấn luyện riêng cho Nhóm A/B, hoặc gộp theo cụm phát hiện được) và **FedNova normalization** (sửa trọng số hiệu dụng $n_k^2$) — nay có số liệu per-client cụ thể để dùng làm baseline so sánh "trước/sau" khi thử các hướng này.
 
 ---
 
@@ -158,7 +158,7 @@ Client 2 (112 sample, **chỉ 1 step/round** do `drop_last=True` cắt mất 42.
 
 Train loss giảm đơn điệu 21.16 → 8.07 và **vẫn đang giảm** ở epoch 20.
 
-![centralized vs FL](../data/runs/C1_true_centralized_lora4_20261309/centralized_vs_fl.png)
+![centralized vs FL](../../data/runs/C1_true_centralized_lora4_20261309/centralized_vs_fl.png)
 
 ### 7.2 R@1 là tiêu chí chọn model tệ — mAP ổn định hơn 2.6 lần
 
@@ -284,7 +284,7 @@ chế độ centralized. Đây là một ô trống trong bảng thí nghiệm, 
    - **Trần 57.2 do loss function quyết định, không do optimizer/lr** — cosine + persistent optimizer
      *không* nâng được trần (kết quả âm, mục 7.3), trong khi train loss vẫn đang giảm ở 8.07 lúc test metric
      đã phẳng 12 round. Thứ còn thiếu so với IRRA 60.20 là IRR + MLM + ID loss, không phải capacity của LoRA.
-5. **Việc tiếp theo** (danh sách này chưa được đồng bộ vào `reports/roadmap-next-tasks.md` — cần cập nhật riêng)**:**
+5. **Việc tiếp theo** (danh sách này chưa được đồng bộ vào `research/planning/2026-09-11-roadmap-next-tasks.md` — cần cập nhật riêng)**:**
    - Rank sweep (nhiệm vụ #2) — kiểm chứng giả thuyết rank compression bằng cách xem gap A/B có thu hẹp khi tăng `lora_rank` hay không. **Lưu ý mới từ mục 7.3:** train loss centralized vẫn đang giảm khi test metric đã phẳng → bài toán là overfit chứ không phải thiếu capacity, nên nhiều khả năng đường cong rank sẽ **phẳng hoặc hình chữ U ngược**. Đó vẫn là kết quả đáng báo cáo ("r=4 đã bão hòa, trả thêm uplink không mua được gì"), nhưng đừng kỳ vọng nó thu hẹp gap tới IRRA.
    - **Chạy C1 (FL-symmetric)** — cùng cosine nhưng optimizer bị reset mỗi round như FL. Đây là mảnh còn
      thiếu để tách "chi phí phân tán dữ liệu" khỏi "chi phí optimizer mất trí nhớ" trong con số gap ở mục 7.4.

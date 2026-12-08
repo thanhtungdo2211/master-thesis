@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the FJCAI 2027 paper as Markdown for review (FJCAI2027_draft.md).
+"""Render the FJCAI 2027 paper as Markdown for review (build/review/FJCAI2027_draft.md).
 
 The Markdown is a read-only VIEW of the LaTeX sources: edit sections/*.tex, never the .md.
 It expands the number macros of ../generated/fjcai/macros.tex, numbers citations, sections,
@@ -23,8 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAPER = os.path.dirname(HERE)  # paper/fjcai2027
 GEN = os.path.normpath(os.path.join(PAPER, "..", "generated", "fjcai"))
 BUILD = os.path.join(PAPER, "build")
-OUT_MD = os.path.join(PAPER, "FJCAI2027_draft.md")
-FIG_DIR = os.path.join(PAPER, "md")
+OUT_MD = os.path.join(PAPER, "build", "review", "FJCAI2027_draft.md")
+FIG_DIR = os.path.join(PAPER, "build", "review", "md")
 # Measured from the paper layout (\the\columnwidth, \the\textwidth).
 COLUMNWIDTH, TEXTWIDTH = "210.47917pt", "439.02583pt"
 ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
@@ -385,6 +385,7 @@ def references():
 def main():
     if os.path.isdir(FIG_DIR):
         shutil.rmtree(FIG_DIR)
+    os.makedirs(FIG_DIR)
     main_tex = strip_comments(read(os.path.join(PAPER, "main.tex")))
     order = re.findall(r"\\input\{sections/(\d\d_\w+)\}", main_tex)
     parts = [
