@@ -4,7 +4,9 @@
 
 ## Vì sao không upload thẳng file zip
 
-Overleaf chỉ giải nén zip khi **tạo project mới** (New Project → Upload Project). Trong một project đã có, nút Upload chỉ nhận từng file. Vì vậy gói được để sẵn ở dạng **thư mục phẳng**: 21 file nằm chung một chỗ, không có thư mục con. Bạn chỉ cần chọn tất cả rồi upload một lần.
+Overleaf chỉ giải nén zip khi **tạo project mới** (New Project → Upload Project). Trong một project đã có, nút Upload chỉ nhận từng file. Vì vậy gói được để sẵn ở dạng **thư mục phẳng**: 35 file nằm chung một chỗ, không có thư mục con. Bạn chỉ cần chọn tất cả rồi upload một lần.
+
+Gói đầy đủ (bản 10/12) gồm: `main.tex`, 7 file section `00_abstract.tex` … `06_conclusion.tex`, `refs.bib` (chỉ các entry được cite), `macros.tex`, các bảng `tab_*.tex` và đường cong `curve_*.csv`, `IEEEtran.cls`/`IEEEtran.bst`, và 14 ảnh `rstp_*.jpg` của Fig. 1. Ảnh nằm chung thư mục với `main.tex`, không để trong thư mục con.
 
 ## Đường dẫn
 
@@ -12,16 +14,16 @@ Dán các đường dẫn này vào thanh địa chỉ của hộp thoại chọ
 
 | Nội dung | Đường dẫn |
 |---|---|
-| Gói đầy đủ (21 file) | `\\wsl$\Ubuntu\home\tung\code\master-thesis\paper\fjcai2027\build\overleaf` |
+| Gói đầy đủ (35 file) | `\\wsl$\Ubuntu\home\tung\code\master-thesis\paper\fjcai2027\build\overleaf` |
 | Chỉ các file đã đổi | `\\wsl$\Ubuntu\home\tung\code\master-thesis\paper\fjcai2027\build\overleaf_update` |
 | Thư mục Downloads, nhìn từ WSL | `/mnt/c/Users/admin/Downloads` |
 
 ## A. Upload lần đầu (làm một lần)
 
 1. Trên Overleaf, bấm vào thư mục `FJCAI2027-fl-lora-tbps` để chọn nó.
-2. Bấm **Upload → Select files**. Dán đường dẫn của *gói đầy đủ* vào thanh địa chỉ rồi Enter. Bấm **Ctrl+A** để chọn cả 21 file, rồi bấm **Open**.
+2. Bấm **Upload → Select files**. Dán đường dẫn của *gói đầy đủ* vào thanh địa chỉ rồi Enter. Bấm **Ctrl+A** để chọn cả 35 file, rồi bấm **Open**.
 3. Ghi lại **Main document** hiện tại của project, ví dụ `paper_draft1.tex`.
-4. Vào **Menu**, đặt **Main document** là `FJCAI2027-fl-lora-tbps/main.tex` và **Compiler** là **pdfLaTeX**. Bấm **Recompile**. Kết quả đúng là 6 trang.
+4. Vào **Menu**, đặt **Main document** là `FJCAI2027-fl-lora-tbps/main.tex` và **Compiler** là **pdfLaTeX**. Bấm **Recompile**. Kết quả đúng là 7 trang (bản 10/12).
 5. Đổi **Main document** về file cũ của cô. Main document là thiết lập chung cho cả project, nên không đổi lại thì lần sau cô compile sẽ ra paper của bạn.
 6. Báo Claude **"đã upload lên Overleaf"**. Claude chạy `make_overleaf.py --uploaded` để ghi lại trạng thái hiện có trên Overleaf.
 
@@ -73,7 +75,7 @@ python3 scripts/pull_overleaf.py /mnt/c/Users/admin/Downloads/<project>.zip --ap
 
 | Triệu chứng | Cách xử lý |
 |---|---|
-| Báo "File … not found" | Kiểm tra Main document có trỏ đúng `FJCAI2027-fl-lora-tbps/main.tex` không, và thư mục có đủ 21 file không. |
+| Báo "File … not found" | Kiểm tra Main document có trỏ đúng `FJCAI2027-fl-lora-tbps/main.tex` không, và thư mục có đủ 35 file không. |
 | Danh mục tham khảo hiện `[?]` | Recompile thêm một lần. Nếu vẫn lỗi, mở menu cạnh nút Recompile và chọn **Recompile from scratch**. |
 | Lỡ ghi đè mất bản cô sửa | Mở **History** trên Overleaf, chọn phiên bản trước, khôi phục file đó, rồi làm theo trường hợp 2. |
 | Muốn nhanh hơn nữa | Nếu project của cô dùng gói Overleaf trả phí, trong **Menu → Sync** sẽ có mục **Git**. Khi đó Claude đẩy cập nhật bằng một lệnh, không cần upload tay. |

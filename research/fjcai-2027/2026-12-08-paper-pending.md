@@ -4,6 +4,8 @@ Cập nhật 2026-12-08, sau lượt sửa theo các mục bạn đồng ý. Ph�
 
 ## Còn chờ
 
+Các câu cần hỏi cô: xem `2026-12-08-questions-for-supervisors.md`.
+
 1. **Số trang:** paper hiện có 6 trang, tính cả reference. Bạn kiểm tra lại giới hạn trên trang FJCAI.
 
 Các mục đã chốt ngày 2026-12-08:
