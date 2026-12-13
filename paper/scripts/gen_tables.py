@@ -438,6 +438,18 @@ macro("PubRstpCenOverClip", f2(cen_rstp - clip_rstp))
 macro("PubRstpCamBelowClip", f2(clip_rstp - cam_rstp))
 icfg_min = min(float(v["ICFG-PEDES"]["R1"]) for v in pub.values())
 assert runs["IcfgCen"]["final"]["R@1"] < icfg_min and runs["IcfgCam"]["final"]["R@1"] < icfg_min
+clip_icfg = float(clip["ICFG-PEDES"]["R1"])
+cen_icfg = runs["IcfgCen"]["final"]["R@1"]
+assert cen_icfg < clip_icfg
+macro("PubIcfgCenBelowClip", f2(clip_icfg - cen_icfg))
+
+# ---------------------------------------------------------------- optimizer-state memory (Section V-D)
+# Per-client memory for weight gradients and AdamW moments: one fp32 gradient and two fp32
+# moments per trainable parameter. Mixed precision keeps the parameters in fp32, and
+# experiments/clip_lora_fedavg/federated.py builds AdamW over the trainable parameters only.
+STATE_BYTES = 3 * 4
+macro("nStateMiB", f"{tr * STATE_BYTES / 2**20:.1f}")
+macro("nFullStateGiB", f"{full * STATE_BYTES / 2**30:.2f}")
 
 # ---------------------------------------------------------------- curves for the figure
 # ICFG-PEDES is evaluated every 5 rounds; RSTPReid is plotted on the same grid so the two

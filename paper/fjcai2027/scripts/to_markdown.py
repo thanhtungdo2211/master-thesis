@@ -22,6 +22,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAPER = os.path.dirname(HERE)  # paper/fjcai2027
 GEN = os.path.normpath(os.path.join(PAPER, "..", "generated", "fjcai"))
+PERSONS = os.path.join(PAPER, "figures", "persons")  # RSTPReid images of Fig. 1
 BUILD = os.path.join(PAPER, "build")
 OUT_MD = os.path.join(PAPER, "build", "review", "FJCAI2027_draft.md")
 FIG_DIR = os.path.join(PAPER, "build", "review", "md")
@@ -96,7 +97,8 @@ for m in re.finditer(r"\\newcommand\{\\(\w+)\}\{(.*)\}\s*$", read(os.path.join(G
     macros[m.group(1)] = m.group(2)
 aux = read(os.path.join(BUILD, "main.aux"))
 cites = {k: n for k, n in re.findall(r"\\bibcite\{([^}]*)\}\{(\d+)\}", aux)}
-labels = {k: v for k, v in re.findall(r"\\newlabel\{([^}]*)\}\{\{([^}]*)\}", aux)}
+# subsection labels are written as {\mbox {III-D}}: keep the inner text
+labels = {k: v for k, v in re.findall(r"\\newlabel\{([^}]*)\}\{\{(?:\\mbox\s*\{)?([^{}]*)\}", aux)}
 
 
 def expand_macros(s):
@@ -106,7 +108,10 @@ def expand_macros(s):
 
 
 def strip_comments(s):
-    return "\n".join(re.sub(r"(?<!\\)%.*$", "", line) for line in s.split("\n"))
+    # a line that holds only a comment is dropped: left empty it would end a paragraph,
+    # which breaks a \tikzset that has comment lines inside it
+    return "\n".join(re.sub(r"(?<!\\)%.*$", "", line) for line in s.split("\n")
+                     if not re.match(r"\s*%", line))
 
 
 # ---------------------------------------------------------------- inline conversion
@@ -203,15 +208,17 @@ def caption_of(body):
 STANDALONE = r"""\documentclass[border=4pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{mathptmx}
+\renewcommand{\sfdefault}{phv}%% Helvetica, the sans font of IEEEtran
 \usepackage{amsmath,amssymb}
-\usepackage{xcolor}
+\usepackage{xcolor,graphicx}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,shapes,calc,fit}
+\usetikzlibrary{positioning,arrows.meta,shapes,calc,fit,backgrounds,bending}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
 \usepgfplotslibrary{groupplots}
 \input{%(gen)s/macros.tex}
 \newcommand{\gen}[1]{%(gen)s/#1}
+\newcommand{\figdir}{%(persons)s/}%% RSTPReid images of Fig. 1
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
 \begin{document}
 \setlength{\columnwidth}{%(cw)s}%% set after \begin{document}: standalone resets the widths
@@ -226,7 +233,7 @@ def render_figure(tikz, name):
     with tempfile.TemporaryDirectory() as tmp:
         tex = os.path.join(tmp, "fig.tex")
         with open(tex, "w", encoding="utf-8") as f:
-            f.write(STANDALONE % dict(gen=GEN, cw=COLUMNWIDTH, tw=TEXTWIDTH, tikz=tikz))
+            f.write(STANDALONE % dict(gen=GEN, persons=PERSONS, cw=COLUMNWIDTH, tw=TEXTWIDTH, tikz=tikz))
         r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "fig.tex"],
                            cwd=tmp, capture_output=True, text=True)
         if r.returncode != 0:
@@ -339,8 +346,9 @@ def convert_float(env, body):
         return f"**Table {labels[lab]}.** {cap}\n\n" + md_table(read(os.path.join(GEN, tab)))
     if env == "algorithm":
         return f"**Algorithm {labels[lab]}.** {cap}\n\n" + md_algorithm(body)
-    k = body.index("\\begin{tikzpicture}")
-    m = body.index("\\end{tikzpicture}") + len("\\end{tikzpicture}")
+    # everything between \centering and \caption: colour and style definitions, \resizebox, TikZ
+    k = body.index("\\centering") + len("\\centering")
+    m = body.index("\\caption")
     path = render_figure(body[k:m], f"fig{labels[lab]}")
     return f"![Fig. {labels[lab]}]({path})\n\n**Fig. {labels[lab]}.** {cap}"
 

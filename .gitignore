@@ -140,3 +140,6 @@ Thumbs.db
 /.claude
 /.codex
 /.agents
+# RSTPReid images of Fig. 1 of the FJCAI paper: dataset images, kept out of git.
+# Recreate with: cp data/RSTPReid/imgs/<name>.jpg paper/fjcai2027/figures/persons/rstp_<name>.jpg
+/paper/fjcai2027/figures/persons/

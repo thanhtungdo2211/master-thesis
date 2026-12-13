@@ -7,7 +7,7 @@
     python3 scripts/make_overleaf.py --uploaded   # after uploading: record what Overleaf now holds
 
 Outputs (all in the git-ignored build/, except the manifest):
-  build/overleaf/          all 21 files, flat: select all and upload into the Overleaf folder
+  build/overleaf/          all files (sections, tables, images), flat: select all and upload into the Overleaf folder
   build/overleaf_update/   only the files that differ from overleaf_manifest.json
   build/FJCAI2027_overleaf.zip  the full package (for "New Project > Upload Project")
   overleaf_manifest.json   hashes of the package last uploaded (written by --uploaded)
@@ -45,7 +45,9 @@ MAIN_EDITS = [
      "% authors' repository: edit the text files (NN_*.tex), not those.\n"),
     ("\\input{../generated/fjcai/macros.tex}", "\\input{macros.tex}"),
     ("\\newcommand{\\gen}[1]{../generated/fjcai/#1}", "\\newcommand{\\gen}[1]{#1}"),
+    ("\\newcommand{\\figdir}{figures/persons/}", "\\newcommand{\\figdir}{}"),
 ]
+PERSONS = os.path.join(PAPER, "figures", "persons")   # RSTPReid images of Fig. 1, rstp_<file>.jpg
 
 
 def entries(bib):
@@ -81,6 +83,14 @@ def build_package():
     for name in sorted(used):
         assert name not in files, f"name clash: {name}"
         files[name] = open(os.path.join(GEN, name), "rb").read()
+
+    # images of Fig. 1: every rstp_<stem>.jpg whose stem the sections mention
+    text = b"".join(files[n] for n in files if n.endswith(".tex")).decode("utf-8")
+    for name in sorted(os.listdir(PERSONS)):
+        stem = name[len("rstp_"):-len(".jpg")]
+        if stem in text:
+            assert name not in files, f"name clash: {name}"
+            files[name] = open(os.path.join(PERSONS, name), "rb").read()
 
     cited = [l.split("{")[1].split("}")[0] for l in open(AUX) if l.startswith("\\bibcite")]
     bib = dict(entries(open(BIB, encoding="utf-8").read()))

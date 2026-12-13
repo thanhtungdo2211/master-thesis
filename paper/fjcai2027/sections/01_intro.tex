@@ -1,14 +1,227 @@
 \section{Introduction}\label{sec:intro}
 
-Text-based person search (TBPS) retrieves the images of a pedestrian from a large gallery given only a natural-language description of their appearance~\cite{li2017personsearchnaturallanguage}. It supports tasks such as locating missing persons and searching surveillance footage when no query image is available. The training images of TBPS benchmarks come from networks of surveillance cameras~\cite{Zhu_2021,ding2021semanticallyselfalignednetworktexttoimage}. In practice, such cameras are operated by different institutions, whose footage is personal data and cannot be freely pooled. Federated learning (FL)~\cite{mcmahan2023communicationefficientlearningdeepnetworks} keeps the data on the clients and exchanges only model updates.
+% Fig. 1, overview. Drawn with the thesis-figure-skill workflow (geometry gate passed at 15.4 cm,
+% smallest text 6.9 pt in print). Standalone copy for the gate: figures/src/fig_overview_standalone.tex
+% (xelatex); the code between its BEGIN-BODY and END-BODY markers is pasted below.
+\begin{figure*}[!t]
+\centering
+\definecolor{ovInk}{HTML}{000000}\definecolor{ovSub}{HTML}{333333}\definecolor{ovMuted}{HTML}{555555}
+\definecolor{ovZoneLine}{HTML}{9E9E9E}\definecolor{ovZoneBg}{HTML}{F7F7F7}\definecolor{ovCardLine}{HTML}{B3B3B3}
+\definecolor{ovGreyLine}{HTML}{666666}\definecolor{ovGreyFill}{HTML}{E8E8E8}
+\definecolor{ovOrangeLine}{HTML}{D79B00}\definecolor{ovOrangeFill}{HTML}{FFE6CC}
+\definecolor{ovFlame}{HTML}{E8590C}\definecolor{ovFlameIn}{HTML}{FFD43B}
+\definecolor{ovGreenOk}{HTML}{2F9E44}
+\providecommand{\ovthumb}[3]{\includegraphics[width=#1,height=#2]{\figdir rstp_#3.jpg}}
+\tikzset{
+  ov/.style={font=\sffamily\scriptsize, text=ovInk},
+  ovbox/.style={rectangle, rounded corners=2.5pt, align=center, inner xsep=3pt, inner ysep=2pt,
+    line width=0.75pt, text=ovInk, execute at begin node={\hyphenpenalty=10000}},
+  frozen/.style={ovbox, fill=ovGreyFill, draw=ovGreyLine},
+  loraband/.style={ovbox, rounded corners=0pt, fill=ovOrangeFill, draw=ovOrangeLine, inner ysep=1.5pt},
+  lorachip/.style={ovbox, fill=ovOrangeFill, draw=ovOrangeLine, inner xsep=2pt, inner ysep=1.5pt, minimum height=0.4cm},
+  whitebox/.style={ovbox, fill=white, draw=ovGreyLine!80},
+  card/.style={rounded corners=3pt, line width=0.7pt, draw=ovCardLine, fill=white},
+  thumb/.style={inner sep=0pt, outer sep=0pt, draw=ovGreyLine!70, line width=0.35pt},
+  zone/.style={rectangle, rounded corners=5pt, line width=0.8pt, draw=ovZoneLine, fill=ovZoneBg},
+  pill/.style={rectangle, rounded corners=2.5pt, inner xsep=4pt, inner ysep=1.8pt, fill=white, draw=ovGreyLine,
+    font=\sffamily\scriptsize\bfseries, line width=0.7pt, text=ovInk},
+  ar/.style={-{Stealth[length=4pt 1.2, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=0.85pt, shorten >=1.5pt, shorten <=1pt, color=ovSub},
+  arshort/.style={-{Stealth[length=3pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+    line width=0.7pt, shorten >=1pt, shorten <=0.5pt, color=ovSub},
+  arup/.style={ar, line width=1.2pt, color=ovOrangeLine!85!black},
+  ardown/.style={ar, line width=1.2pt, color=ovSub},
+  note/.style={font=\sffamily\scriptsize, text=ovSub, inner sep=1pt, align=center,
+    execute at begin node={\hyphenpenalty=10000}},
+  leaderline/.style={densely dotted, line width=0.8pt, color=ovMuted, shorten >=1pt, shorten <=1pt},
+  % ---- vector icons (0.2 to 0.5 cm)
+  snow/.pic={\begin{scope}[line width=0.45pt, draw=ovMuted, line cap=round]
+      \foreach \a in {0,60,120} {\draw (\a:-0.085) -- (\a:0.085);}
+      \foreach \a in {0,60,...,300} {\draw (\a:0.055) -- ++(\a+40:0.028); \draw (\a:0.055) -- ++(\a-40:0.028);}
+    \end{scope}},
+  flame/.pic={\fill[ovFlame] (0,-0.085) .. controls (0.095,-0.07) and (0.085,0.03) .. (0.012,0.115)
+      .. controls (0.02,0.05) and (-0.025,0.045) .. (-0.035,0.02) .. controls (-0.085,0.0) and (-0.08,-0.065) .. (0,-0.085) -- cycle;
+    \fill[ovFlameIn] (0,-0.068) .. controls (0.045,-0.058) and (0.04,0.0) .. (0.01,0.035) .. controls (-0.015,0.0) and (-0.05,-0.05) .. (0,-0.068) -- cycle;},
+  cam/.pic={\begin{scope}[rotate=-14]
+      \draw[line width=0.55pt, ovSub] (-0.14,0.08) -- (-0.14,0.16) -- (-0.26,0.16);
+      \filldraw[fill=ovGreyFill, draw=ovSub, line width=0.55pt, rounded corners=1.2pt] (-0.22,-0.075) rectangle (0.12,0.08);
+      \filldraw[fill=ovSub, draw=ovSub, line width=0.4pt] (0.12,-0.06) rectangle (0.175,0.065);
+      \fill[ovMuted] (0.085,0.003) circle (0.026);
+    \end{scope}},
+  server/.pic={\foreach \y in {0,0.19,0.38} {
+      \filldraw[fill=white, draw=ovMuted, line width=0.5pt, rounded corners=1pt] (-0.21,\y) rectangle (0.21,\y+0.15);
+      \fill[ovMuted] (0.13,\y+0.075) circle (0.022);
+      \draw[ovMuted, line width=0.45pt] (-0.14,\y+0.075) -- (0.04,\y+0.075);}},
+  lock/.pic={\draw[line width=0.6pt, ovSub] (-0.045,0.02) -- (-0.045,0.065) arc (180:0:0.045) -- (0.045,0.02);
+    \filldraw[fill=ovGreyFill, draw=ovSub, line width=0.5pt, rounded corners=0.8pt] (-0.075,-0.075) rectangle (0.075,0.03);},
+  check/.pic={\node[circle, fill=ovGreenOk, draw=white, line width=0.4pt, inner sep=0.3pt, text=white,
+      font=\fontsize{5}{5}\selectfont] {$\checkmark$};},
+}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[ov]
+% ================================================================ rhythm constants
+\def\wA{4.1}  \def\wB{7.0} \def\wC{3.55} \def\gapZ{0.3}
+\def\th{0.84cm} \def\tw{0.28cm}      % client images, 3:1 like the 384x128 input
+\def\gh{1.35cm} \def\gw{0.45cm}      % gallery images
+\coordinate (A0) at (0,0);
+\coordinate (B0) at ({\wA+\gapZ},0);
+\coordinate (C0) at ({\wA+\wB+2*\gapZ},0);
+\coordinate (bottom) at (0,-6.15);
+% zone frames first, so that cards drawn later on the background layer sit on top of them
+\begin{scope}[on background layer]
+  \draw[zone] (A0) rectangle ($(A0|-bottom)+(\wA,0)$);
+  \draw[zone] (B0) rectangle ($(B0|-bottom)+(\wB,0)$);
+  \draw[zone] (C0) rectangle ($(C0|-bottom)+(\wC,0)$);
+\end{scope}
+% ================================================================ (a) federated rounds
+\node[pill, anchor=north west] at ($(A0)+(0.12,-0.12)$) {(a) Federated rounds};
+% server card
+\coordinate (srvTL) at ($(A0)+(0.15,-0.55)$);
+\coordinate (srvBR) at ($(A0)+(\wA,0)+(-0.15,-1.42)$);
+\begin{scope}[on background layer]
+  \draw[card] (srvTL) rectangle (srvBR);
+\end{scope}
+\pic at ($(srvTL)+(0.36,-0.7)$) {server};
+\node[anchor=west, align=left, inner sep=1pt] at ($(srvTL)!0.5!(srvTL|-srvBR)+(0.72,0)$)
+  {\textbf{Server: FedAvg}\\[3pt] $\theta^{t+1}=\sum_k \frac{n_k}{N}\,\theta_k^{t+1}$};
+% broadcast / upload between the server and the clients
+\draw[ardown] ($(A0)+(0.6,-1.48)$) -- node[note, right=1pt] {$\theta^{t}$, $\eta_t$} ($(A0)+(0.6,-2.16)$);
+\draw[arup] ($(A0)+(3.55,-2.16)$) -- node[note, left=1pt, align=right] {$\theta_k^{t+1}$\\ \nUpMiB\,MiB} ($(A0)+(3.55,-1.48)$);
+% clients
+\node[anchor=north west, inner sep=1pt, font=\sffamily\scriptsize\bfseries] (clitxt) at ($(A0)+(0.2,-2.24)$) {15 camera clients (non-IID)};
+\pic at ($(clitxt.east)+(0.2,0.0)$) {lock};
+\foreach \cam/\fa/\fb/\fc/\y in {1/2529_c1_0000/2355_c1_0003/0584_c1_0009/-3.07,
+                                 5/2946_c5_0013/0111_c5_0017/2672_c5_0012/-4.07,
+                                 10/3181_c10_0045/1878_c10_0018/0947_c10_0020/-5.52} {
+  \coordinate (row) at ($(A0)+(0,\y)$);
+  \pic at ($(row)+(0.57,0.12)$) {cam};
+  \node[note, anchor=north] at ($(row)+(0.55,-0.08)$) {Cam \cam};
+  \node[thumb, anchor=west] (ta\cam) at ($(row)+(1.1,0)$) {\ovthumb{\tw}{\th}{\fa}};
+  \node[thumb, right=0.05cm of ta\cam] (tb\cam) {\ovthumb{\tw}{\th}{\fb}};
+  \node[thumb, right=0.05cm of tb\cam] (tc\cam) {\ovthumb{\tw}{\th}{\fc}};
+  \node[lorachip, anchor=west] (chip\cam) at ($(tc\cam.east)+(0.45,0)$) {\hspace{0.2cm}$\theta_{\cam}$};
+  \pic at ($(chip\cam.west)+(0.13,0.0)$) {flame};
+  \draw[arshort] (tc\cam.east) -- (chip\cam.west);
+}
+\node[note, font=\sffamily\footnotesize\bfseries, inner sep=0pt] at ($(tb5.south)!0.5!(tb10.north)$) {$\cdots$};
+% the client shown in (b)
+\begin{scope}[on background layer]
+  \draw[rounded corners=3pt, line width=0.9pt, draw=ovOrangeLine, fill=ovOrangeFill!40]
+    ($(ta5.north west)+(-0.98,0.07)$) rectangle ($(chip5.east|-ta5.south)+(0.12,-0.07)$);
+\end{scope}
+% ================================================================ (b) local training on camera k
+\node[pill, anchor=north west] at ($(B0)+(0.12,-0.12)$) {(b) Local training on camera $k$ (here Cam 5)};
+\node[thumb, anchor=north] (inimg) at ($(B0)+(1.04,-0.62)$) {\ovthumb{0.48cm}{1.44cm}{2946_c5_0013}};
+\node[whitebox, text width=1.62cm, align=flush left, font=\sffamily\scriptsize\itshape, anchor=north]
+  (incap) at ($(inimg.south)+(0,-0.14)$) {``The woman with long black hair is wearing a white down jacket \ldots''};
+% encoders: a frozen block with a LoRA band under it, both in one column
+\coordinate (encX) at ($(B0)+(2.25,0)$);
+\node[frozen, text width=2.0cm, anchor=west] (imgenc) at ($(encX|-inimg)+(0,0.17)$)
+  {\hspace{0.22cm}Image encoder\\{ViT-B/16}};
+\node[frozen, text width=2.0cm, anchor=west] (txtenc) at ($(encX|-incap)+(0,0.17)$)
+  {\hspace{0.22cm}Text encoder\\{Transformer}};
+\foreach \e in {imgenc, txtenc} {
+  \pic at ($(\e.north west)+(0.17,-0.15)$) {snow};
+  \node[loraband, text width=2.0cm, anchor=north] (\e L) at (\e.south) {\hspace{0.2cm}LoRA};
+  \pic at ($(\e L.west)+(0.18,0.0)$) {flame};
+}
+\draw[ar] (inimg.east|-imgenc) -- (imgenc.west);
+\draw[ar] (incap.east|-txtenc) -- (txtenc.west);
+% SDM card with the two batch matrices
+\coordinate (sdmTL) at ($(B0)+(\wB,0)+(-2.2,-0.62)$);
+\coordinate (sdmBR) at ($(B0)+(\wB,0)+(-0.15,-3.48)$);
+\begin{scope}[on background layer]
+  \draw[card] (sdmTL) rectangle (sdmBR);
+\end{scope}
+\node[anchor=north, inner sep=1pt, font=\sffamily\scriptsize\bfseries] at ($(sdmTL)!0.5!(sdmTL-|sdmBR)+(0,-0.06)$) {SDM loss};
+\begin{scope}[shift={($(sdmTL)+(0.26,-0.5)$)}, x=0.15cm, y=0.15cm]
+  % p: softmax of image-text similarities in a batch of four (illustrative shading)
+  \foreach \r/\row in {1/{0.62,0.28,0.05,0.05}, 2/{0.30,0.58,0.06,0.06}, 3/{0.06,0.07,0.80,0.07}, 4/{0.05,0.07,0.08,0.80}} {
+    \foreach \v [count=\c] in \row {\pgfmathsetmacro{\pct}{75*\v}
+      \fill[black!\pct!white] (\c-1,-\r) rectangle (\c,-\r+1);}}
+  \draw[line width=0.4pt, ovGreyLine] (0,-4) rectangle (4,0);
+  \node[note, anchor=north] at (2,-4) {$p$};
+  % q: identity labels, images 1 and 2 show the same person
+  \begin{scope}[xshift=0.93cm]
+  \foreach \r/\row in {1/{0.5,0.5,0,0}, 2/{0.5,0.5,0,0}, 3/{0,0,1,0}, 4/{0,0,0,1}} {
+    \foreach \v [count=\c] in \row {\pgfmathsetmacro{\pct}{75*\v}
+      \fill[black!\pct!white] (\c-1,-\r) rectangle (\c,-\r+1);}}
+  \draw[line width=0.4pt, ovGreyLine] (0,-4) rectangle (4,0);
+  \node[note, anchor=north] at (2,-4) {$q$};
+  \end{scope}
+\end{scope}
+\node[note, anchor=north west, align=left] at ($(sdmTL)+(0.14,-1.5)$)
+  {$p$: prediction\\[1pt] $q$: ground truth\\[1pt] loss: $\mathrm{KL}(p\,\|\,q)$,\\ both directions};
+\draw[ar] (imgenc.east) -- node[note, above=0pt] {$f^{I}$} (imgenc.east-|sdmTL);
+\draw[ar] (txtenc.east) -- node[note, above=0pt] {$f^{T}$} (txtenc.east-|sdmTL);
+% LoRA strip: h = W x + (alpha/r) B A x
+\coordinate (loTL) at ($(B0)+(0.15,-4.02)$);
+\coordinate (loBR) at ($(B0)+(\wB,0)+(-0.15,-5.2)$);
+\begin{scope}[on background layer]
+  \draw[card, draw=ovOrangeLine] (loTL) rectangle (loBR);
+\end{scope}
+\coordinate (loMid) at ($(loTL)!0.5!(loBR)$);
+\node[inner sep=1pt, anchor=west] (x) at ($(loTL|-loMid)+(0.22,0.2)$) {$x$};
+\node[frozen, minimum width=0.8cm, minimum height=0.46cm, right=0.3cm of x] (W) {\hspace{0.2cm}$W$};
+\pic at ($(W.west)+(0.17,0)$) {snow};
+\node[lorachip, minimum width=0.46cm, minimum height=0.34cm, below=0.12cm of W.south west, anchor=north west] (A) {$A$};
+\node[lorachip, minimum width=0.46cm, minimum height=0.34cm, right=0.15cm of A] (B) {$B$};
+\node[circle, draw=ovSub, line width=0.6pt, inner sep=0pt, minimum size=0.26cm, right=0.3cm of W] (plus) {$+$};
+\node[inner sep=1pt, right=0.22cm of plus] (h) {$h$};
+\draw[arshort] (x) -- (W);
+\draw[arshort, rounded corners=2.5pt] ($(x.east)+(0.1,0)$) |- (A.west);
+\draw[arshort] (A) -- (B);
+\draw[arshort, rounded corners=2.5pt] (B.east) -| (plus.south);
+\draw[arshort] (W) -- (plus);
+\draw[arshort] (plus) -- (h);
+\node[note, anchor=west, align=left] at ($(h.east|-loMid)+(0.3,0)$)
+  {$h = Wx + \frac{\alpha}{r}BAx$, low rank $r$,\\[1pt] in every attention projection\\[1pt] of both encoders};
+\draw[leaderline] (txtencL.south) -- (txtencL.south|-loTL);
+% legend
+\coordinate (lg) at ($(B0)+(0.32,-5.62)$);
+\pic at (lg) {snow};               \node[note, anchor=west] at ($(lg)+(0.13,0)$) {frozen};
+\pic at ($(lg)+(1.15,0)$) {flame}; \node[note, anchor=west] at ($(lg)+(1.28,0)$) {trained (LoRA)};
+\pic at ($(lg)+(3.3,0)$) {lock};   \node[note, anchor=west] at ($(lg)+(3.43,0)$) {data never leave the camera};
+% ================================================================ (c) search after T rounds
+\node[pill, anchor=north west] at ($(C0)+(0.12,-0.12)$) {(c) Search after $T$ rounds};
+\node[whitebox, text width=3.05cm, align=flush left, font=\sffamily\scriptsize\itshape, anchor=north]
+  (query) at ($(C0)+(0.5*\wC,-0.6)$) {\textup{\textbf{Query:}} ``A woman in a red coat, a pair of tight pants, and a pair of black boots.''};
+\node[frozen, text width=3.0cm, anchor=north] (qenc) at ($(query.south)+(0,-0.24)$) {Text encoder + LoRA};
+\node[ovbox, fill=white, draw=ovGreyLine, text width=3.0cm, anchor=north] (sim) at ($(qenc.south)+(0,-0.24)$)
+  {\textbf{rank by cosine similarity}};
+\node[frozen, text width=3.0cm, anchor=north] (genc) at ($(sim.south)+(0,-0.24)$) {Image encoder + LoRA};
+\coordinate (gal) at ($(genc.south)+(0,-0.26)$);
+\node[thumb, anchor=north] (g3) at (gal) {\ovthumb{\gw}{\gh}{3946_c14_0013}};
+\node[thumb, left=0.1cm of g3] (g2) {\ovthumb{\gw}{\gh}{4010_c1_0003}};
+\node[thumb, left=0.1cm of g2] (g1) {\ovthumb{\gw}{\gh}{3958_c1_0000}};
+\node[thumb, right=0.1cm of g3] (g4) {\ovthumb{\gw}{\gh}{4010_c5_0021}};
+\node[thumb, right=0.1cm of g4] (g5) {\ovthumb{\gw}{\gh}{3946_c5_0006}};
+\pic at ($(g2.north east)+(-0.05,-0.06)$) {check};
+\pic at ($(g4.north east)+(-0.05,-0.06)$) {check};
+\node[note, anchor=north] (galnote) at ($(g3.south)+(0.12,-0.08)$) {\hspace{0.24cm}same person as the query};
+\pic at ($(galnote.west)+(0.13,0.0)$) {check};
+\draw[ar] (query) -- (qenc);
+\draw[ar] (qenc) -- (sim);
+\draw[ar] (genc) -- (sim);
+\draw[ar] (gal) -- (genc);
+\end{tikzpicture}}
+\caption{Federated LoRA fine-tuning of CLIP for text-based person search with camera-level clients. (a)~Each of the fifteen cameras is a client. In round $t$, the server sends the global LoRA factors $\theta^{t}$ and the learning rate $\eta_t$ of the round, each camera $k$ returns its trained factors $\theta_k^{t+1}$, and FedAvg weights them by the number $n_k$ of image--text pairs of the camera. (b)~Camera $k$ trains for one epoch on its own pairs with the SDM loss, which pulls the image--text matching distribution $p$ of a batch toward the identity labels $q$ (the shading is illustrative). CLIP stays frozen and only the LoRA factors $A$ and $B$ change. (c)~After training, the model ranks the gallery images by their cosine similarity to a textual query. The LoRA update can be merged into the CLIP weights, so a search costs as much as with the original CLIP. Images and descriptions are from RSTPReid; the raw data never leave the cameras.}
+\label{fig:overview}
+\end{figure*}
 
-Recent state-of-the-art TBPS methods build on CLIP~\cite{radford2021learningtransferablevisualmodels}. IRRA~\cite{jiang2023crossmodalimplicitrelationreasoning} fine-tunes the whole CLIP dual encoder, while parameter-efficient methods such as CSKT~\cite{liu2024clipbasedsynergisticknowledgetransfer}, DM-Adapter~\cite{liu2025dmadapterdomainawaremixtureofadapterstextbased} and UP-Person~\cite{liu2025uppersonunifiedparameterefficienttransfer} freeze the backbone, train a small number of inserted parameters, and approach or exceed the accuracy of full fine-tuning. All of them train on a single pooled dataset. Federated person re-identification~\cite{zhuang2020performanceoptimizationfederatedperson,xu2026fedbpromptfederateddomaingeneralization} handles image queries only. The federated TBPS method FedSH~\cite{Ma_2024} trains ResNet-50 and Bi-LSTM encoders, and its authors leave vision-language pre-training such as CLIP to future work. How much accuracy a CLIP-based TBPS model loses under FL, and whether the non-IID data of a camera network make that loss worse, therefore remain open.
+Many machine learning applications need data that are spread over several institutions and cannot be pooled because they contain personal information. Federated learning (FL)~\cite{mcmahan2023communicationefficientlearningdeepnetworks} trains a shared model without moving these data. A server coordinates a set of clients, each holding a private dataset, and training proceeds in communication rounds. In each round the server sends the current global model to the clients, every client trains it for a few local steps on its own data, and the server aggregates the returned models into the next global model. In FedAvg~\cite{mcmahan2023communicationefficientlearningdeepnetworks}, the standard aggregation rule, the server averages the client models with weights proportional to their numbers of training samples. FedAvg works best when the clients hold independent and identically distributed (IID) data, that is, samples drawn from one common distribution. Real clients usually hold non-IID data: they differ in which classes they observe, in how their inputs look, or in how much data they have~\cite{li2021federatedlearningnoniiddata}. Local training then pulls the client models in different directions, an effect known as client drift~\cite{karimireddy2021scaffoldstochasticcontrolledaveraging}, and the averaged model can lose accuracy.
 
-We address these questions with an empirical study. We adapt a frozen CLIP ViT-B/16 with low-rank adaptation (LoRA)~\cite{hu2021loralowrankadaptationlarge} and train it with FedAvg and the parameter-free similarity distribution matching (SDM) loss~\cite{jiang2023crossmodalimplicitrelationreasoning}, so that a client uploads \nUpMiB{}\,MiB per round. On RSTPReid and ICFG-PEDES, each of the fifteen cameras acts as one client, which yields a natural non-IID partition with feature and quantity skew. Two controls use the same configuration: a balanced random (IID) split with the same number of clients and nearly the same computation per round, and centralized training. Comparing the three settings separates the effect of the partition from the cost of federation.
+Recent vision and language systems start from large pre-trained foundation models. CLIP~\cite{radford2021learningtransferablevisualmodels}, for instance, learns an image encoder and a text encoder that map matching images and descriptions to nearby points of a shared embedding space, from 400 million image--text pairs collected on the internet. Fine-tuning all parameters of such a model under FL is expensive. Every client must download and upload the whole model in every round, about \nFullMiB\,MiB per transfer for CLIP ViT-B/16, and must keep gradients and optimizer states for all of its parameters. Parameter-efficient fine-tuning (PEFT) freezes the pre-trained weights and trains only a small number of added parameters, such as input prompts~\cite{Lester_2021}, small adapter layers~\cite{houlsby2019parameterefficienttransferlearningnlp} or low-rank updates of the weight matrices (LoRA)~\cite{hu2021loralowrankadaptationlarge}. Under FL only these parameters travel between the clients and the server, which makes the federated fine-tuning of foundation models affordable~\cite{zhang2023federatedlearningmeetspretrained,bian2025surveyparameterefficientfinetuningfoundation}.
 
-After \nRounds{} rounds, the camera split outperforms the random split on both datasets, by \RstpGapCamIid{} and \IcfgGapCamIid{} Rank-1 (R@1) points, and leads at every evaluated round. Federated training on camera clients ends \RstpGapCenCam{} R@1 points below centralized training on RSTPReid and \IcfgGapCenCam{} on ICFG-PEDES. Our contributions are as follows:
+Text-based person search (TBPS) is a cross-modal retrieval task in which this combination is attractive. Given a natural-language description of a pedestrian's appearance, such as ``a woman in a red coat and black boots'', TBPS retrieves the images of that person from a large gallery~\cite{li2017personsearchnaturallanguage}. It supports searching surveillance footage, for example for a missing person, when no query image is available. The strongest TBPS methods build on CLIP. IRRA~\cite{jiang2023crossmodalimplicitrelationreasoning} fine-tunes both CLIP encoders, while CSKT~\cite{liu2024clipbasedsynergisticknowledgetransfer}, DM-Adapter~\cite{liu2025dmadapterdomainawaremixtureofadapterstextbased} and UP-Person~\cite{liu2025uppersonunifiedparameterefficienttransfer} freeze CLIP, train a few inserted modules, and exceed the accuracy of plain full fine-tuning of CLIP. All of them train on one pooled dataset. The images of TBPS benchmarks, however, come from networks of surveillance cameras~\cite{Zhu_2021,ding2021semanticallyselfalignednetworktexttoimage}, and in practice such cameras are operated by different institutions whose footage is personal data. Treating each camera as an FL client is therefore natural, and it produces a non-IID partition, because the cameras differ in viewpoint, background, illumination and number of images.
+
+Federated TBPS has received little attention. Federated person re-identification~\cite{zhuang2020performanceoptimizationfederatedperson,xu2026fedbpromptfederateddomaingeneralization} handles image queries only. FedSH~\cite{Ma_2024}, the federated TBPS method closest to our work, trains ResNet-50 and Bi-LSTM encoders, and its authors leave vision-language pre-training such as CLIP to future work. Three questions therefore remain open: how much accuracy a CLIP-based TBPS model loses when it is fine-tuned with PEFT under FL, whether the non-IID data of a camera network make that loss larger than a random split of the same data does, and what the federated model offers in exchange.
+
+We address these questions with an empirical study, outlined in Fig.~\ref{fig:overview}. We freeze a CLIP ViT-B/16, adapt it with LoRA, and train it with FedAvg and the similarity distribution matching (SDM) loss~\cite{jiang2023crossmodalimplicitrelationreasoning}, so that a client uploads \nUpMiB{}\,MiB per round. We evaluate on two TBPS benchmarks whose images come from the fifteen cameras of the MSMT17 re-identification dataset~\cite{Wei_2018}: RSTPReid~\cite{Zhu_2021}, with two descriptions per image and \RstpTrainCap{} training image--text pairs, and ICFG-PEDES~\cite{ding2021semanticallyselfalignednetworktexttoimage}, with one longer description per image and \IcfgTrainImg{} training pairs (Section~\ref{sec:setup}). On each benchmark we compare three settings with the same configuration: (1) each of the fifteen cameras acts as one client, which yields a natural non-IID partition with feature and quantity skew; (2) a balanced random (IID) split with the same number of clients and nearly the same computation per round; and (3) centralized training on the pooled data. Comparing the three settings separates the effect of the partition from the cost of federation.
+
+After \nRounds{} rounds, the camera split outperforms the random split on both datasets, by \RstpGapCamIid{} and \IcfgGapCamIid{} Rank-1 (R@1) points, and leads at every evaluated round. Federated training on camera clients ends \RstpGapCenCam{} R@1 points below centralized training on RSTPReid and \IcfgGapCenCam{} on ICFG-PEDES. On RSTPReid it also ends within \PubRstpCamBelowClip{} points of full fine-tuning of CLIP on pooled data as reported by IRRA, although no image leaves its camera and each client trains \nTrainableM{}M parameters. Our contributions are as follows:
 \begin{itemize}
-\item We define a benchmark protocol for federated TBPS with camera-level clients on two datasets, with matched random-split and centralized controls. To the best of our knowledge, this is the first study that combines FL, parameter-efficient fine-tuning and a CLIP backbone for TBPS.
-\item We measure the accuracy gap between camera-level FL and centralized training, \RstpGapCenCam{} and \IcfgGapCenCam{} R@1 points, with each client uploading \nUpRatio{} times less data per round than full-model exchange.
+\item We define a benchmark protocol for federated TBPS with camera-level clients on two datasets, with matched random-split and centralized controls. To the best of our knowledge, this is the first study that combines FL, PEFT and a CLIP backbone for TBPS.
+\item We measure the accuracy gap between camera-level FL and centralized training, \RstpGapCenCam{} and \IcfgGapCenCam{} R@1 points, and set it against what federated LoRA saves: each client uploads \nUpRatio{} times less data per round than with full-model exchange and keeps gradients and optimizer states for \nTrainPct\% of the parameters.
 \item We show that the camera split outperforms the random split on both datasets, and we relate the difference to the FedAvg-weighted number of local steps of each split.
 \end{itemize}

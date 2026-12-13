@@ -39,7 +39,8 @@
 \usetikzlibrary{arrows.meta}  
 \usetikzlibrary{shapes}      
 \usetikzlibrary{calc}      
-\usetikzlibrary{fit}          
+\usetikzlibrary{fit}
+\usetikzlibrary{backgrounds,bending}  % Fig. 1 (sections/01_intro.tex)          
 \usepackage[english]{babel} %Figure ... English (có thể bỏ đi nếu bài viết tiếng Việt)
 \usepackage{fancyhdr}
 \pagestyle{fancy}
@@ -147,6 +148,7 @@
 % Every experimental number comes from paper/results/ through this generated file.
 \input{../generated/fjcai/macros.tex}
 \newcommand{\gen}[1]{../generated/fjcai/#1}
+\newcommand{\figdir}{figures/persons/}  % RSTPReid images of Fig. 1
 
 \begin{document}
 \pagenumbering{gobble}
