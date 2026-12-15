@@ -244,6 +244,47 @@ for key, prefix in (("RstpCam", "B5c"), ("IcfgCam", "I5"), ("IcfgIid", "I3"), ("
     ws = sum(x * (x // BATCH) for x in n) / sum(n)
     assert abs(ws - part[key]["wsteps"]) < 0.05, (key, ws, part[key]["wsteps"])
 
+# Fig. 2(b): image-text pairs of each camera client, both datasets, and the size of one IID client
+rstp_clients = [c["client"] for c in load("partition_stats.json")["per_client"]]
+icfg_clients = [c["client"] for c in load("partition_stats_icfg_camera.json")["clients"]]
+assert rstp_clients == [f"cam_{i:02d}" for i in range(1, 16)], rstp_clients  # client k = camera k
+assert icfg_clients == [str(i) for i in range(1, 16)], icfg_clients
+with open(os.path.join(OUT, "camera_clients.csv"), "w") as f:
+    f.write("cam,rstp,icfg\n")
+    for i, (a, b) in enumerate(zip(PARTS["RstpCam"][1], PARTS["IcfgCam"][1]), 1):
+        f.write(f"{i},{a},{b}\n")
+for ds in ("Rstp", "Icfg"):
+    iid = part[ds + "Iid"]
+    macro(ds + "IidPairs", f"{iid['n_cap'] / iid['k']:.0f}")  # mean pairs per IID client (they differ by at most 1 image)
+    macro(ds + "IidPairsLo", thousands(iid["lo"]))
+    macro(ds + "IidPairsHi", thousands(iid["hi"]))
+
+# Section IV-B / V: effective FedAvg weight of the three largest cameras. FedAvg weights client k by
+# n_k, and with one local epoch it takes S_k = floor(n_k/b) steps, so its pull on the global model
+# grows with n_k * S_k (FedNova's objective inconsistency).
+for ds in ("Rstp", "Icfg"):
+    caps = sorted(PARTS[ds + "Cam"][1], reverse=True)
+    eff = [n * (n // BATCH) for n in caps]
+    macro(ds + "TopThreePairsPct", f"{100 * sum(caps[:3]) / sum(caps):.0f}")
+    macro(ds + "TopThreeEffPct", f"{100 * sum(eff[:3]) / sum(eff):.0f}")
+
+# Dataset camera structure (paper/generated/fjcai/dataset_stats.json, written from the annotation
+# files by paper/scripts/gen_dataset_stats.py; the analysis is in research/weekly-reports, weeks 11 and 15)
+with open(os.path.join(OUT, "dataset_stats.json")) as f:
+    dstats = json.load(f)
+assert dstats["Rstp"]["small_cameras"] == dstats["Icfg"]["small_cameras"], "the seven smallest cameras differ"
+small = dstats["Rstp"]["small_cameras"]
+macro("SmallCams", ", ".join(str(c) for c in small[:-1]) + f" and {small[-1]}")
+for ds in ("Rstp", "Icfg"):
+    d = dstats[ds]
+    assert d["n_cameras_train"] == d["n_cameras_test"] == 15, ds
+    assert d["iid_clients"] == 15 and d["iid_cameras_per_client_min"] == 15, ds  # every IID client holds all cameras
+    assert d["train_images"] == part[ds + "Cam"]["n_img"], ds
+    macro(ds + "CamPerId", f"{d['mean_cameras_per_identity']:.1f}")
+    macro(ds + "BothGroupsPct", f"{d['identities_in_both_groups_pct']:.0f}")
+    macro(ds + "SmallTrainPct", f"{d['small_train_pct']:.1f}")
+    macro(ds + "SmallTestPct", f"{d['small_test_pct']:.1f}")
+
 with open(os.path.join(OUT, "tab_partition.tex"), "w") as f:
     f.write("\\begin{tabular}{@{}llrrrrr@{}}\n\\toprule\n"
             "Dataset & Setting & Clients & Pairs/client & CV & Steps & W.\\ steps\\\\\n\\midrule\n")
@@ -270,10 +311,7 @@ with open(os.path.join(OUT, "tab_main.tex"), "w") as f:
                 cells = [todo(runs_prefix[ds + s])] + [""] * 5
             else:
                 cells = [f2(r["final"][m]) for m in METRICS] + [f2(r["loss"])]
-                if s != "Cen":  # bold the better of the two FL partitions (not the loss)
-                    other = runs[ds + ("Iid" if s == "Cam" else "Cam")]
-                    cells = [f"\\textbf{{{c}}}" if i < len(METRICS) and r["final"][m] > other["final"][m] else c
-                             for i, (c, m) in enumerate(zip(cells, METRICS + ("Loss",)))]
+                # no bold: the paper does not rank the two FL partitions (supervisor review, 14/12)
             f.write(f"{first} & {label} & " + " & ".join(cells) + "\\\\\n")
         if ds == "Rstp":
             f.write("\\midrule\n")

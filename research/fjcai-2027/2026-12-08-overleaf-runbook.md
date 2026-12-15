@@ -79,3 +79,18 @@ python3 scripts/pull_overleaf.py /mnt/c/Users/admin/Downloads/<project>.zip --ap
 | Danh mục tham khảo hiện `[?]` | Recompile thêm một lần. Nếu vẫn lỗi, mở menu cạnh nút Recompile và chọn **Recompile from scratch**. |
 | Lỡ ghi đè mất bản cô sửa | Mở **History** trên Overleaf, chọn phiên bản trước, khôi phục file đó, rồi làm theo trường hợp 2. |
 | Muốn nhanh hơn nữa | Nếu project của cô dùng gói Overleaf trả phí, trong **Menu → Sync** sẽ có mục **Git**. Khi đó Claude đẩy cập nhật bằng một lệnh, không cần upload tay. |
+
+## F. Bản gộp một file (từ 15/12/2026)
+
+Cô muốn bài nằm trong một file `.tex`. Repo vẫn giữ nhiều file, và script tự gộp khi đóng gói:
+
+```bash
+python3 scripts/make_overleaf.py --single              # tạo build/overleaf_single/ (28 file)
+python3 scripts/make_overleaf.py --single --uploaded   # chạy sau khi upload thư mục gộp
+```
+
+- **Nội dung thư mục:** `main.tex` chứa toàn bộ chữ, bảng, macro số liệu, và dữ liệu đường cong (ghi ra file CSV lúc compile bằng `filecontents*`). Ngoài ra chỉ có `refs.bib`, `IEEEtran.cls`, `IEEEtran.bst` và 24 ảnh.
+- **Dòng đánh dấu:** mỗi phần nằm giữa `% >>> BEGIN <file trong repo>` và `% <<< END <file>`. Hàm `split_single()` dựa vào đó để tách ngược về từng file trong repo. Mỗi lần build, script tự kiểm tra việc tách ngược cho ra đúng từng byte.
+- **Đã kiểm tra:** PDF của bản gộp trùng từng pixel với PDF của bản nhiều file.
+- **Trên Overleaf:** để ở thư mục riêng `FJCAI2027-fl-lora-tbps-1file`. Thư mục cũ `FJCAI2027-fl-lora-tbps` giữ nguyên để đối chiếu.
+- **Khi cô sửa bản gộp:** tải zip, tách `main.tex` bằng `split_single()`, rồi so với repo. `pull_overleaf.py` chưa có chế độ một file, nên lần đầu làm tay.

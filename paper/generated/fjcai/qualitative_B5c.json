@@ -1,0 +1,88 @@
+{
+ "run_dir": "data/runs/B5_camera_lora4-20260712",
+ "round": 25,
+ "seed": 42,
+ "metrics": {
+  "R@1": 53.4,
+  "R@5": 75.2,
+  "R@10": 83.95,
+  "mAP": 41.51
+ },
+ "query_index": 1309,
+ "query": "A woman with glasses is wearing a black and white top with a purple scarf.She carries a bag on her left shoulder and has hair past her shoulders.",
+ "query_pid": 4031,
+ "n_gallery_images_of_pid": 5,
+ "rank_of_first_match": 1,
+ "topk": [
+  {
+   "rank": 1,
+   "img": "4031_c7_0007.jpg",
+   "pid": 4031,
+   "match": true,
+   "cos": 0.5236
+  },
+  {
+   "rank": 2,
+   "img": "3977_c14_0026.jpg",
+   "pid": 3977,
+   "match": false,
+   "cos": 0.3997
+  },
+  {
+   "rank": 3,
+   "img": "4031_c14_0000.jpg",
+   "pid": 4031,
+   "match": true,
+   "cos": 0.3635
+  },
+  {
+   "rank": 4,
+   "img": "4062_c7_0007.jpg",
+   "pid": 4062,
+   "match": false,
+   "cos": 0.3367
+  },
+  {
+   "rank": 5,
+   "img": "4015_c1_0002.jpg",
+   "pid": 4015,
+   "match": false,
+   "cos": 0.3089
+  },
+  {
+   "rank": 6,
+   "img": "3925_c15_0018.jpg",
+   "pid": 3925,
+   "match": false,
+   "cos": 0.304
+  },
+  {
+   "rank": 7,
+   "img": "4015_c5_0010.jpg",
+   "pid": 4015,
+   "match": false,
+   "cos": 0.2944
+  },
+  {
+   "rank": 8,
+   "img": "4015_c3_0004.jpg",
+   "pid": 4015,
+   "match": false,
+   "cos": 0.293
+  },
+  {
+   "rank": 9,
+   "img": "3944_c14_0013.jpg",
+   "pid": 3944,
+   "match": false,
+   "cos": 0.293
+  },
+  {
+   "rank": 10,
+   "img": "3968_c1_0003.jpg",
+   "pid": 3968,
+   "match": false,
+   "cos": 0.2907
+  }
+ ]
+}

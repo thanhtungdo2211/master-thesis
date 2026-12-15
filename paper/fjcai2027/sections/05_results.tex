@@ -1,7 +1,7 @@
-\section{Results and Analysis}\label{sec:results}
+\section{Results and analysis}\label{sec:results}
 
 \begin{table}[!t]
-\caption{Text-to-image retrieval (\%) at the last round and final training loss (for FL, the unweighted mean of the local losses of the clients). FL runs use fifteen clients and \nRounds{} rounds; bold marks the better FL partition. $^{\ast}$\RstpCenRounds{} epochs.}
+\caption{Retrieval (\%) at the last round and final training loss (FL: mean local loss of the clients). FL: fifteen clients, \nRounds{} rounds. $^{\ast}$\RstpCenRounds{} epochs.}
 \label{tab:main}
 \centering
 \footnotesize
@@ -39,16 +39,46 @@
 \label{fig:curves}
 \end{figure}
 
-\subsection{Camera Split versus Random Split}\label{sec:camiid}
-Non-IID data is usually expected to degrade FedAvg~\cite{li2021federatedlearningnoniiddata}. On both datasets we observe the opposite. At the last round, the camera split exceeds the balanced random split by \RstpGapCamIid{} R@1 (\RstpGapCamIidMap{} mAP) on RSTPReid and by \IcfgGapCamIid{} R@1 (\IcfgGapCamIidMap{} mAP) on ICFG-PEDES, and it leads at every evaluated round (Fig.~\ref{fig:curves} shows every fifth round). The two runs share the configuration, the training images and the learning-rate trajectory, and they perform nearly the same number of steps per round (Table~\ref{tab:partition}).
+\begin{figure}[!t]
+\centering
+% Fig. 3: top-10 for one test query drawn at random (seed 42) from the RSTPReid test split, model B5c
+% (camera partition), final checkpoint. Source: paper/generated/fjcai/qualitative_B5c.json, written by
+% scripts/qualitative_topk.py, which first re-evaluates the checkpoint and matches the logged metrics.
+\definecolor{hitGreen}{HTML}{2F9E44}
+\begin{tikzpicture}[font=\scriptsize]
+\pgfmathsetlengthmacro{\cw}{\columnwidth/10}
+\pgfmathsetlengthmacro{\tw}{\columnwidth/10-1.4mm}
+\pgfmathsetlengthmacro{\th}{3*(\columnwidth/10-1.4mm)}
+\node[anchor=south west, inner sep=0pt, text width=\columnwidth, align=left] (q) at (0,0)
+  {\textbf{Query:} \textit{``A woman with glasses is wearing a black and white top with a purple scarf.She carries a bag on her left shoulder and has hair past her shoulders.''}};
+\foreach \r/\f/\hit in {1/4031_c7_0007/1, 2/3977_c14_0026/0, 3/4031_c14_0000/1, 4/4062_c7_0007/0, 5/4015_c1_0002/0, 6/3925_c15_0018/0, 7/4015_c5_0010/0, 8/4015_c3_0004/0, 9/3944_c14_0013/0, 10/3968_c1_0003/0} {
+  \ifnum\hit=1
+    \node[inner sep=0pt, draw=hitGreen, line width=1.4pt, anchor=north] (g\r) at ({(\r-0.5)*\cw},-1.6mm)
+      {\includegraphics[width=\tw,height=\th]{\figdir rstp_\f.jpg}};
+    \node[anchor=north, inner sep=1pt, text=hitGreen, font=\scriptsize\bfseries] at ($(g\r.south)+(0,-0.4mm)$) {\r};
+  \else
+    \node[inner sep=0pt, draw=black!35, line width=0.4pt, anchor=north] (g\r) at ({(\r-0.5)*\cw},-1.6mm)
+      {\includegraphics[width=\tw,height=\th]{\figdir rstp_\f.jpg}};
+    \node[anchor=north, inner sep=1pt] at ($(g\r.south)+(0,-0.4mm)$) {\r};
+  \fi
+}
+\end{tikzpicture}
+\caption{Top-10 results of the model trained on the camera partition of RSTPReid, for a random test query. Green frames: images of the queried person.}
+\label{fig:qualitative}
+\end{figure}
 
-The camera split changes several factors at once: the visual domain of each client, the client sizes and with them the number of local steps, and the identity composition of each batch. Longer local trajectories are one possible explanation for its advantage. The random split gives each client only \RstpIidWsteps{} steps per round on RSTPReid and \IcfgIidWsteps{} on ICFG-PEDES. The largest cameras run \RstpCamMaxSteps{} and \IcfgCamMaxSteps{} steps and dominate the weighted average, which rises to \RstpCamWsteps{} and \IcfgCamWsteps{} steps. On both datasets, the ordering of the weighted local steps (centralized, camera, random) matches the ordering of accuracy. FedNova~\cite{wang2020tacklingobjectiveinconsistencyproblem} shows that FedAvg implicitly favors clients that take more local steps; in our runs, this bias does not prevent the camera split from reaching the higher accuracy. The present comparison does not separate the factors listed above.
+\subsection{Camera and random partitions}\label{sec:camiid}
+FedAvg is usually expected to lose accuracy on non-IID data~\cite{li2021federatedlearningnoniiddata}. In our runs, the camera partition ends \RstpGapCamIid{} R@1 (\RstpGapCamIidMap{} mAP) above the random partition on RSTPReid and \IcfgGapCamIid{} R@1 (\IcfgGapCamIidMap{} mAP) above it on ICFG-PEDES (Table~\ref{tab:main}, Fig.~\ref{fig:curves}). The two runs share the configuration, the training images, the learning-rate trajectory and nearly the same number of steps per round (Table~\ref{tab:partition}).
 
-\subsection{Gap to Centralized Training}\label{sec:gap}
-At the last round, federated training on camera clients reaches \RstpCamRa{} R@1 on RSTPReid and \IcfgCamRa{} on ICFG-PEDES, \RstpGapCenCam{} and \IcfgGapCenCam{} points below the centralized references (\RstpGapCenCamMap{} and \IcfgGapCenCamMap{} points of mAP). On RSTPReid the centralized run ends after \RstpCenRounds{} epochs and the federated runs after \nRounds{} rounds, so this gap compares the two endpoints; at round \RstpGapRoundLastCommon{} it is \RstpGapAtLastCommon{} points. On ICFG-PEDES, where both settings follow the same schedule, the gap opens within the first five rounds and then stays between \IcfgGapMin{} and \IcfgGapMax{} points. The centralized model also fits its training data more closely, with final training losses of \RstpCenLoss{} and \IcfgCenLoss{} against \RstpCamLoss{} and \IcfgCamLoss{} for the camera clients (Table~\ref{tab:main}). At this round budget, the cost of federation is therefore small on RSTPReid and large on ICFG-PEDES.
+The two partitions differ in several factors at once: the visual domain of each client, the client sizes and thus the number of local steps, and the identities in each batch. We cannot separate these factors here, but the local steps differ markedly. Each random client takes \RstpIidWsteps{} steps per round on RSTPReid and \IcfgIidWsteps{} on ICFG-PEDES, whereas the clients of the largest cameras take \RstpCamMaxSteps{} and \IcfgCamMaxSteps{}, which raises the weighted number of local steps to \RstpCamWsteps{} and \IcfgCamWsteps{}. On both datasets, the ordering of the weighted local steps (centralized, camera, random) matches the ordering of accuracy. For local SGD, FedNova~\cite{wang2020tacklingobjectiveinconsistencyproblem} shows that FedAvg then converges to a stationary point of a surrogate of Eq.~\ref{eq:objective} in which client $k$ weighs $n_k\lfloor n_k/b\rfloor$ instead of $n_k$. The three largest cameras hold \RstpTopThreePairsPct\% of the pairs of RSTPReid but \RstpTopThreeEffPct\% of this weight (\IcfgTopThreePairsPct\% and \IcfgTopThreeEffPct\% on ICFG-PEDES), so in a camera network the global model follows mainly the busiest cameras. The random partition removes both effects and is therefore not a faithful proxy for training on camera data.
+
+\subsection{Gap to centralized training}\label{sec:gap}
+At the last round, federated training on the camera partition reaches \RstpCamRa{} R@1 on RSTPReid and \IcfgCamRa{} on ICFG-PEDES, \RstpGapCenCam{} and \IcfgGapCenCam{} points below the centralized references (\RstpGapCenCamMap{} and \IcfgGapCenCamMap{} points of mAP). Fig.~\ref{fig:qualitative} shows a retrieval example. On RSTPReid the centralized run ends after \RstpCenRounds{} epochs and the federated runs after \nRounds{} rounds, so this gap compares the two endpoints; at round \RstpGapRoundLastCommon{} it is \RstpGapAtLastCommon{} points. On ICFG-PEDES, where both settings follow the same schedule, the gap opens within the first five rounds and then stays between \IcfgGapMin{} and \IcfgGapMax{} points. The centralized model also fits its training data more closely, with final training losses of \RstpCenLoss{} and \IcfgCenLoss{} against \RstpCamLoss{} and \IcfgCamLoss{} on the camera partition (Table~\ref{tab:main}). At this round budget, the cost of federation is therefore small on RSTPReid and large on ICFG-PEDES.
+
+Both federated partitions end further below centralized training on ICFG-PEDES than on RSTPReid, although the two benchmarks come from the same fifteen MSMT17 cameras. Their splits differ. ICFG-PEDES tests on 1,000 identities and 19,848 gallery images instead of 200 and 1,000, and its test camera mix differs from its training mix: the seven cameras with the fewest training images in both datasets (\SmallCams) supply \IcfgSmallTrainPct\% of its training images but \IcfgSmallTestPct\% of its test images (RSTPReid: \RstpSmallTrainPct\% and \RstpSmallTestPct\%). Our experiments do not isolate the effect of these differences; a per-camera evaluation is left to future work.
 
 \begin{table}[!t]
-\caption{Published centralized results (\%) on the same test splits, as reported by the authors, with the number of trainable parameters as reported in~\cite{liu2025uppersonunifiedparameterefficienttransfer}. All methods use CLIP ViT-B/16. $^{\ast}$\RstpCenRounds{} epochs.}
+\caption{Published centralized results (\%) on the same test splits, as reported by the authors (trainable parameters from~\cite{liu2025uppersonunifiedparameterefficienttransfer}). All use CLIP ViT-B/16. $^{\ast}$\RstpCenRounds{} epochs.}
 \label{tab:published}
 \centering
 \footnotesize
@@ -56,12 +86,12 @@ At the last round, federated training on camera clients reaches \RstpCamRa{} R@1
 \resizebox{\columnwidth}{!}{\input{\gen{tab_published.tex}}}
 \end{table}
 
-\subsection{Comparison with Published Results}\label{sec:published}
-Table~\ref{tab:published} places our runs next to published centralized methods. The comparison is not controlled. IRRA, CSKT, DM-Adapter and UP-Person train for 60 epochs with their own batch sizes and learning rates~\cite{jiang2023crossmodalimplicitrelationreasoning,liu2024clipbasedsynergisticknowledgetransfer,liu2025dmadapterdomainawaremixtureofadapterstextbased,liu2025uppersonunifiedparameterefficienttransfer}, and IRRA adds an identity loss and a masked language modeling branch. Our centralized reference trains \nTrainableM{}M parameters with the SDM loss alone for \nRounds{} epochs (\RstpCenRounds{} on RSTPReid). On RSTPReid it exceeds full fine-tuning of CLIP with InfoNCE by \PubRstpCenOverClip{} R@1, and the federated camera run ends \PubRstpCamBelowClip{} points below that baseline. On ICFG-PEDES, both of our runs remain below every published result.
+\subsection{Comparison with published results}\label{sec:published}
+Table~\ref{tab:published} places our runs next to published centralized methods. The comparison is not controlled. IRRA, CSKT, DM-Adapter and UP-Person train for 60 epochs with their own batch sizes and learning rates~\cite{jiang2023crossmodalimplicitrelationreasoning,liu2024clipbasedsynergisticknowledgetransfer,liu2025dmadapterdomainawaremixtureofadapterstextbased,liu2025uppersonunifiedparameterefficienttransfer}, and IRRA adds an identity loss and a masked language modeling branch. Our centralized reference trains \nTrainableM{}M parameters with the SDM loss alone for \nRounds{} epochs (\RstpCenRounds{} on RSTPReid). On RSTPReid it exceeds full fine-tuning of CLIP with InfoNCE by \PubRstpCenOverClip{} R@1, and the federated run on the camera partition ends \PubRstpCamBelowClip{} points below that baseline. On ICFG-PEDES, both of our runs remain below every published result.
 
-\subsection{Accuracy versus Privacy and Cost}\label{sec:tradeoff}
-Federated training on camera clients ends below centralized training on both datasets (Section~\ref{sec:gap}). This section sets that loss against what the federated setting saves.
+\subsection{Accuracy versus privacy and cost}\label{sec:tradeoff}
+Federated training on the camera partition ends below centralized training on both datasets (Section~\ref{sec:gap}). This section sets that loss against what the federated setting saves.
 
-\textbf{What federation saves.} Centralized training, with or without LoRA, needs the images and descriptions of all cameras on one server. In our federated runs they stay on the cameras, and only the LoRA factors leave them. Each client uploads \nUpMiB\,MiB per round, \nUpRatio{} times less than the \nFullMiB\,MiB of federated full fine-tuning (Section~\ref{sec:comm}). It also keeps a gradient and two AdamW moments for \nTrainableM{}M parameters only, which take \nStateMiB\,MiB instead of \nFullStateGiB\,GiB. Two limits apply. The backward pass still runs through both frozen encoders, so activation memory and computation fall much less than this. Model updates can also leak information about the training data, although in the experiments of FedPETuning on language models, a reconstruction attack recovered less training text from PEFT updates than from full-model updates~\cite{zhang2023federatedlearningmeetspretrained}.
+\textbf{What federation saves.} Centralized training, with or without LoRA, needs the images and descriptions of all cameras on one server. In our federated runs they stay on the clients, and only the LoRA factors leave them. Each client uploads \nUpMiB\,MiB per round, \nUpRatio{} times less than the \nFullMiB\,MiB of federated full fine-tuning (Section~\ref{sec:comm}). It also keeps a gradient and two AdamW moments for \nTrainableM{}M parameters only, which take \nStateMiB\,MiB instead of \nFullStateGiB\,GiB. Two limits apply. The backward pass still runs through both frozen encoders, so activation memory and computation fall much less than this. Model updates can also leak information about the training data, although in the experiments of FedPETuning on language models, a reconstruction attack recovered less training text from PEFT updates than from full-model updates~\cite{zhang2023federatedlearningmeetspretrained}.
 
-\textbf{What it costs in accuracy.} Going from full fine-tuning on pooled data to federated LoRA on camera clients changes two things. Replacing full fine-tuning by LoRA, both trained centrally, raises R@1 by \PubRstpCenOverClip{} points on RSTPReid and lowers it by \PubIcfgCenBelowClip{} on ICFG-PEDES, in the uncontrolled comparison of Section~\ref{sec:published}. Federating the LoRA training over the cameras then costs \RstpGapCenCam{} and \IcfgGapCenCam{} points. On RSTPReid the federated model thus ends only \PubRstpCamBelowClip{} points below full fine-tuning on pooled data, and the savings above cost little accuracy. On ICFG-PEDES federation causes most of the loss, and an operator would have to weigh it against the legal or organizational barriers to pooling the footage. On both datasets this loss is not caused by the camera partition, since the random split of the same data ends lower still (Section~\ref{sec:camiid}).
+\textbf{What it costs in accuracy.} Going from full fine-tuning on pooled data to federated LoRA on the camera partition changes two things. Replacing full fine-tuning by LoRA, both trained centrally, raises R@1 by \PubRstpCenOverClip{} points on RSTPReid and lowers it by \PubIcfgCenBelowClip{} on ICFG-PEDES, in the uncontrolled comparison of Section~\ref{sec:published}. Federating the LoRA training over the camera partition then costs \RstpGapCenCam{} and \IcfgGapCenCam{} points. On RSTPReid the federated model thus ends only \PubRstpCamBelowClip{} points below full fine-tuning on pooled data, and the savings above cost little accuracy. On ICFG-PEDES federation causes most of the loss, and an operator would have to weigh it against the legal or organizational barriers to pooling the footage.

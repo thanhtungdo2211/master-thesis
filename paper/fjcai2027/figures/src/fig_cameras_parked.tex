@@ -1,0 +1,49 @@
+% PARKED 14/12/2026: Fig. "camera data" (one image per RSTPReid camera + pairs per camera client).
+% Taken out of sections/04_setup.tex because the paper is at the page limit; ask the supervisor first.
+% To restore: paste the block below right after "\subsection{Data partitions}" and append
+% ", and Fig.~\ref{fig:cameras} shows the data of each camera" to the sentence that cites Table~\ref{tab:partition}.
+% It needs gen_tables.py outputs camera_clients.csv and \RstpIidPairsLo etc. (still generated), and the images
+% (python3 scripts/copy_person_images.py also scans this folder).
+
+% Fig. 2: camera data streams. (a) the first training image of each camera of RSTPReid in file-name order
+% (figures/persons/rstp_<file>.jpg, copied from data/RSTPReid/imgs; not in git); (b) pairs per camera
+% client from paper/results/partition_stats*.json via gen_tables.py (camera_clients.csv, \*IidPairs*).
+\begin{figure}[!t]
+\centering
+\definecolor{camDark}{HTML}{B30000}\definecolor{camLight}{HTML}{E8836F}
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+\pgfmathsetlengthmacro{\cw}{\columnwidth/15}
+\pgfmathsetlengthmacro{\tw}{\columnwidth/15-0.6mm}
+\pgfmathsetlengthmacro{\th}{3*(\columnwidth/15-0.6mm)}
+\foreach \c/\f in {1/0000_c1_0004, 2/0335_c2_0018, 3/0005_c3_0016, 4/0034_c4_0045, 5/0000_c5_0022,
+                   6/0243_c6_0020, 7/0000_c7_0015, 8/0341_c8_0014, 9/0064_c9_0017, 10/0323_c10_0013,
+                   11/0035_c11_0026, 12/0035_c12_0028, 13/0169_c13_0023, 14/0000_c14_0031, 15/0002_c15_0027} {
+  \node[inner sep=0pt, draw=black!40, line width=0.3pt, anchor=south] (cam\c) at ({(\c-0.5)*\cw},0)
+    {\includegraphics[width=\tw,height=\th]{\figdir rstp_\f.jpg}};
+  \node[anchor=north, inner sep=1pt, font=\tiny] at (cam\c.south) {\c};
+}
+\node[anchor=south west, inner sep=1pt, font=\scriptsize\bfseries] at ($(cam1.north west)+(0,0.5mm)$) {(a) One image per camera (RSTPReid)};
+\begin{axis}[at={(0,-5mm)}, anchor=north west, scale only axis, width=\columnwidth, height=2.6cm,
+  ybar=0pt, bar width=0.17*\cw, enlarge x limits=false, xmin=0.5, xmax=15.5, xtick pos=bottom, ytick pos=left,
+  xtick={1,...,15}, tick label style={font=\tiny}, label style={font=\scriptsize},
+  xlabel={Camera $k$}, ylabel={Pairs of client $k$ ($\times10^{3}$)}, ylabel style={yshift=-1mm},
+  ymin=0, ymax=10.5, ytick={0,2,4,6,8}, y filter/.expression={y/1000},
+  ymajorgrids, grid style={black!10}, axis line style={black!50}, tick style={black!50},
+  title={\textbf{(b) Training pairs held by each client}}, title style={font=\scriptsize, at={(0,1)}, anchor=south west, xshift=-1mm, yshift=-3mm},
+  legend style={font=\tiny, draw=none, fill=none, at={(0.5,0.98)}, anchor=north, legend columns=-1, /tikz/every even column/.append style={column sep=2mm}},
+  area legend,
+]
+\addplot[fill=camDark, draw=camDark] table[x=cam, y=rstp, col sep=comma] {\gen{camera_clients.csv}};
+\addlegendentry{RSTPReid}
+\addplot[fill=camLight, draw=camDark, line width=0.3pt] table[x=cam, y=icfg, col sep=comma] {\gen{camera_clients.csv}};
+\addlegendentry{ICFG-PEDES}
+\addplot[blue!70!black, dashed, thick, sharp plot, domain=0.5:15.5, samples=2, line legend] {\RstpIidPairs};
+\addlegendentry{one IID client}
+\addplot[blue!70!black, dashed, thick, sharp plot, domain=0.5:15.5, samples=2, forget plot] {\IcfgIidPairs};
+\end{axis}
+\end{tikzpicture}}
+\caption{Camera data of the two benchmarks. (a)~The first training image of each of the fifteen cameras of RSTPReid. (b)~Training image--text pairs of client $k$, which holds the data of camera $k$ (camera partition). The dashed lines mark one client of the random (IID) partition, which has the same fifteen clients and \RstpIidPairsLo{} to \RstpIidPairsHi{} pairs per client on RSTPReid and \IcfgIidPairsLo{} to \IcfgIidPairsHi{} on ICFG-PEDES.}
+\label{fig:cameras}
+\end{figure}
+

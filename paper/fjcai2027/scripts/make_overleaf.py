@@ -5,6 +5,8 @@
     python3 ../scripts/gen_tables.py && latexmk -pdf -outdir=build main.tex   # build first
     python3 scripts/make_overleaf.py              # package + list what changed on Overleaf's copy
     python3 scripts/make_overleaf.py --uploaded   # after uploading: record what Overleaf now holds
+    python3 scripts/make_overleaf.py --single     # one-file version (build/overleaf_single/) for a separate folder
+    python3 scripts/make_overleaf.py --single --uploaded
 
 Outputs (all in the git-ignored build/, except the manifest):
   build/overleaf/          all files (sections, tables, images), flat: select all and upload into the Overleaf folder
@@ -103,6 +105,77 @@ def build_package():
     return files
 
 
+SINGLE = os.path.join(PAPER, "build", "overleaf_single")
+SINGLE_ZIP = os.path.join(PAPER, "build", "FJCAI2027_overleaf_single.zip")
+SINGLE_MANIFEST = os.path.join(PAPER, "overleaf_single_manifest.json")
+BEGIN, END = "% >>> BEGIN ", "% <<< END "
+SINGLE_HEAD = (
+    "% Single-file Overleaf version made by scripts/make_overleaf.py --single: compile with pdfLaTeX.\n"
+    "% Each '% >>> BEGIN <file>' ... '% <<< END <file>' block is one file of the authors' repository:\n"
+    "% edit the text freely, but keep the marker lines. The numbers (macro definitions and curve data\n"
+    "% near the top, and the tables) come from the experiment logs: ask before changing them.\n")
+
+
+def block(path, body):
+    """Wrap the text of one repository file between marker lines."""
+    assert body.endswith("\n") and f"{BEGIN}{path}\n" not in body and f"{END}{path}\n" not in body, path
+    return f"{BEGIN}{path}\n{body}{END}{path}\n"
+
+
+def build_single(files):
+    r"""One main.tex with the sections, tables, macros and curve data inlined.
+
+    The images, refs.bib and the IEEEtran class stay separate files. The inlined text keeps the
+    exact tokens of the \input it replaces, so the PDF is unchanged, and split_single() recovers
+    every repository file from the marker blocks (checked below on every build).
+    """
+    text = {n: d.decode("utf-8") for n, d in files.items() if n.endswith((".tex", ".csv"))}
+    main = text["main.tex"]
+    assert main.count(MAIN_EDITS[0][1]) == 1
+    main = main.replace(MAIN_EDITS[0][1], SINGLE_HEAD)
+
+    curves = "".join(block("generated/fjcai/" + n, "\\begin{filecontents*}[overwrite]{%s}\n%s\\end{filecontents*}\n" % (n, text[n]))
+                     for n in sorted(text) if n.endswith(".csv"))  # written to files at compile time, read by pgfplots
+    old = "\\input{macros.tex}\n"
+    assert main.count(old) == 1
+    main = main.replace(old, block("generated/fjcai/macros.tex", text["macros.tex"]) + curves)
+
+    for name in sorted(n for n in text if re.fullmatch(r"\d\d_\w+\.tex", n)):
+        body = text[name]
+        for tab in re.findall(r"\\input\{\\gen\{(tab_\w+\.tex)\}\}", body):
+            # "%" ends the line inside \resizebox{...}{!}{ without adding a space
+            body = body.replace("\\input{\\gen{%s}}" % tab, "%\n" + block("generated/fjcai/" + tab, text[tab]))
+        old = "\\input{%s}\n" % name[:-4]
+        assert main.count(old) == 1, old
+        main = main.replace(old, block("sections/" + name, body))
+    assert "\\input{" not in "\n".join(l.split("%")[0] for l in main.splitlines()), "an \\input is left"
+
+    single = {"main.tex": main.encode("utf-8")}
+    for name in files:
+        if name.endswith(".jpg") or name in ("refs.bib", "IEEEtran.cls", "IEEEtran.bst"):
+            single[name] = files[name]
+    assert split_single(main) == {k: text[k.split("/")[-1]] for k in split_single(main)}, "round trip failed"
+    return single
+
+
+def split_single(main):
+    """Inverse of build_single for the text: {repository path: text} from the marker blocks."""
+    out = {}
+    pat = lambda p: re.compile(r"%s(%s)\n(.*?)%s\1\n" % (re.escape(BEGIN), p, re.escape(END)), re.S)
+    for m in pat(r"generated/fjcai/tab_\w+\.tex").finditer(main):
+        out[m.group(1)] = m.group(2)
+    main = pat(r"generated/fjcai/tab_\w+\.tex").sub(lambda m: "\\input{\\gen{%s}}" % m.group(1)[len("generated/fjcai/"):],
+                                                     main.replace("%\n" + BEGIN + "generated/fjcai/tab_", BEGIN + "generated/fjcai/tab_"))
+    for m in pat(r"sections/\w+\.tex|generated/fjcai/macros\.tex").finditer(main):
+        out[m.group(1)] = m.group(2)
+    for m in pat(r"generated/fjcai/curve_\w+\.csv").finditer(main):
+        body = m.group(2)
+        first, rest = body.split("\n", 1)
+        assert first.startswith("\\begin{filecontents*}") and rest.endswith("\\end{filecontents*}\n"), m.group(1)
+        out[m.group(1)] = rest[:-len("\\end{filecontents*}\n")]
+    return out
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -124,6 +197,19 @@ def write_dir(path, files):
 
 def main():
     files = build_package()
+    if "--single" in sys.argv:
+        single = build_single(files)
+        if "--uploaded" in sys.argv:
+            json.dump({n: sha(d) for n, d in sorted(single.items())}, open(SINGLE_MANIFEST, "w"), indent=1)
+            print(f"recorded {len(single)} files as uploaded (single-file folder) -> {SINGLE_MANIFEST}")
+            return
+        write_dir(SINGLE, single)
+        with zipfile.ZipFile(SINGLE_ZIP, "w", zipfile.ZIP_DEFLATED) as z:
+            for name in sorted(single):
+                z.write(os.path.join(SINGLE, name), name)
+        print(f"single-file package: {SINGLE} ({len(single)} files: main.tex, refs.bib, IEEEtran.cls/.bst, "
+              f"{sum(n.endswith('.jpg') for n in single)} images) and {SINGLE_ZIP}")
+        return
     if "--uploaded" in sys.argv:
         json.dump({n: sha(d) for n, d in sorted(files.items())}, open(MANIFEST, "w"), indent=1)
         print(f"recorded {len(files)} files as uploaded to Overleaf -> {MANIFEST}")

@@ -1,5 +1,5 @@
-% Core Claim: Fifteen camera clients fine-tune only the LoRA factors of a frozen CLIP on pedestrian images and descriptions that never leave the camera; a server averages the factors with FedAvg, and the trained model then finds a person from a sentence.
-% Archetype & Tier: Original, 3 panels: (a) federated rounds [server + camera clients], (b) local training on camera k, (c) search after T rounds | Complex | Print width 15.4cm (IEEE full text width)
+% Core Claim: K clients, client k holding the images and descriptions of camera k, fine-tune only the LoRA factors of a frozen CLIP on data that stay on the client; a server averages the factors with FedAvg, and the trained model then finds a person from a sentence. (Camera = data source, client = compute node; review round 2, 14/12.)
+% Archetype & Tier: Original, 3 panels: (a) federated rounds [server + clients 1, 2, ..., K], (b) local training on client k, (c) search after T rounds | Complex | Print width 15.4cm (IEEE full text width)
 % Evidence Hierarchy: Hero = (b) real image and description, frozen encoders with LoRA, SDM matrices, LoRA formula; Supporting = (a) server and real images of three cameras, (c) real query and gallery
 % Deletion Test: the legend could go if the icons were self-explanatory; every panel answers a different question (who trains, what is trained, how the model is used)
 % Palette: greys for structure and frozen parts, one accent (orange) for what is trained and uploaded; green only for the ground-truth ticks.
@@ -96,35 +96,45 @@
 \node[anchor=west, align=left, inner sep=1pt] at ($(srvTL)!0.5!(srvTL|-srvBR)+(0.72,0)$)
   {\textbf{Server: FedAvg}\\[3pt] $\theta^{t+1}=\sum_k \frac{n_k}{N}\,\theta_k^{t+1}$};
 % broadcast / upload between the server and the clients
-\draw[ardown] ($(A0)+(0.6,-1.48)$) -- node[note, right=1pt] {$\theta^{t}$, $\eta_t$} ($(A0)+(0.6,-2.16)$);
-\draw[arup] ($(A0)+(3.55,-2.16)$) -- node[note, left=1pt, align=right] {$\theta_k^{t+1}$\\ \nUpMiB\,MiB} ($(A0)+(3.55,-1.48)$);
+\draw[ardown] ($(A0)+(0.6,-1.48)$) -- ($(A0)+(0.6,-2.16)$);
+\draw[arup] ($(A0)+(3.55,-2.16)$) -- ($(A0)+(3.55,-1.48)$);
+% global model down, client update up: both labels on one baseline at mid-arrow
+\node[note, anchor=base west] at ($(A0)+(0.6,-1.89)+(1pt,0)$) {$\theta^{t}$, $\eta_t$};
+\node[note, anchor=base east] at ($(A0)+(3.55,-1.89)+(-1pt,0)$) {$\theta_k^{t+1}$};
 % clients
-\node[anchor=north west, inner sep=1pt, font=\sffamily\scriptsize\bfseries] (clitxt) at ($(A0)+(0.2,-2.24)$) {15 camera clients (non-IID)};
+\node[anchor=north west, inner sep=1pt, font=\sffamily\scriptsize\bfseries] (clitxt) at ($(A0)+(0.2,-2.24)$) {$K$ clients (non-IID)};
 \pic at ($(clitxt.east)+(0.2,0.0)$) {lock};
-\foreach \cam/\fa/\fb/\fc/\y in {1/2529_c1_0000/2355_c1_0003/0584_c1_0009/-3.07,
-                                 5/2946_c5_0013/0111_c5_0017/2672_c5_0012/-4.07,
-                                 10/3181_c10_0045/1878_c10_0018/0947_c10_0020/-5.52} {
+% client k (card) holds the images of camera k (icon on the left); the camera itself does not train
+\foreach \i/\lab/\sub/\fa/\fb/\fc/\y in {1/1/1/2529_c1_0000/2355_c1_0003/0584_c1_0009/-3.07,
+                                   2/2/2/0335_c2_0018/0369_c2_0018/0417_c2_0025/-4.12,
+                                   3/{$K$}/K/0002_c15_0027/0003_c15_0031/0004_c15_0022/-5.52} {
   \coordinate (row) at ($(A0)+(0,\y)$);
-  \pic at ($(row)+(0.57,0.12)$) {cam};
-  \node[note, anchor=north] at ($(row)+(0.55,-0.08)$) {Cam \cam};
-  \node[thumb, anchor=west] (ta\cam) at ($(row)+(1.1,0)$) {\ovthumb{\tw}{\th}{\fa}};
-  \node[thumb, right=0.05cm of ta\cam] (tb\cam) {\ovthumb{\tw}{\th}{\fb}};
-  \node[thumb, right=0.05cm of tb\cam] (tc\cam) {\ovthumb{\tw}{\th}{\fc}};
-  \node[lorachip, anchor=west] (chip\cam) at ($(tc\cam.east)+(0.45,0)$) {\hspace{0.2cm}$\theta_{\cam}$};
-  \pic at ($(chip\cam.west)+(0.13,0.0)$) {flame};
-  \draw[arshort] (tc\cam.east) -- (chip\cam.west);
+  \pic at ($(row)+(0.5,0.12)$) {cam};
+  \node[note, anchor=north] at ($(row)+(0.48,-0.08)$) {Cam \lab};
+  \node[thumb, anchor=west] (ta\i) at ($(row)+(1.12,0)$) {\ovthumb{\tw}{\th}{\fa}};
+  \node[thumb, right=0.05cm of ta\i] (tb\i) {\ovthumb{\tw}{\th}{\fb}};
+  \node[thumb, right=0.05cm of tb\i] (tc\i) {\ovthumb{\tw}{\th}{\fc}};
+  \node[lorachip, anchor=west] (chip\i) at ($(tc\i.east)+(0.55,-0.1)$) {\hspace{0.2cm}$\theta_{\sub}$};
+  \pic at ($(chip\i.west)+(0.13,0.0)$) {flame};
+  \draw[arshort] (tc\i.east|-chip\i) -- (chip\i.west);
+  \node[note, font=\sffamily\scriptsize\bfseries, anchor=south] at ($(chip\i.north)+(0,0.04)$) {Client \lab};
+  \draw[arshort] ($(row)+(0.78,0.1)$) -- ($(ta\i.west|-row)+(-0.1,0.1)$);
+  \coordinate (cardR\i) at ($(row)+(3.66,0)$);  % card right edge, clear of the "Client K" label
+  \begin{scope}[on background layer]
+    \draw[card] ($(ta\i.north west)+(-0.07,0.05)$) rectangle ($(cardR\i|-ta\i.south)+(0,-0.05)$);
+  \end{scope}
 }
-\node[note, font=\sffamily\footnotesize\bfseries, inner sep=0pt] at ($(tb5.south)!0.5!(tb10.north)$) {$\cdots$};
+\node[note, font=\sffamily\footnotesize\bfseries, inner sep=0pt] at ($(tb2.south)!0.5!(tb3.north)$) {$\cdots$};
 % the client shown in (b)
 \begin{scope}[on background layer]
   \draw[rounded corners=3pt, line width=0.9pt, draw=ovOrangeLine, fill=ovOrangeFill!40]
-    ($(ta5.north west)+(-0.98,0.07)$) rectangle ($(chip5.east|-ta5.south)+(0.12,-0.07)$);
+    ($(ta2.north west)+(-0.07,0.05)$) rectangle ($(cardR2|-ta2.south)+(0,-0.05)$);
 \end{scope}
 % ================================================================ (b) local training on camera k
-\node[pill, anchor=north west] at ($(B0)+(0.12,-0.12)$) {(b) Local training on camera $k$ (here Cam 5)};
-\node[thumb, anchor=north] (inimg) at ($(B0)+(1.04,-0.62)$) {\ovthumb{0.48cm}{1.44cm}{2946_c5_0013}};
+\node[pill, anchor=north west] at ($(B0)+(0.12,-0.12)$) {(b) Local training on client $k$};
+\node[thumb, anchor=north] (inimg) at ($(B0)+(1.04,-0.62)$) {\ovthumb{0.48cm}{1.44cm}{0417_c2_0025}};
 \node[whitebox, text width=1.62cm, align=flush left, font=\sffamily\scriptsize\itshape, anchor=north]
-  (incap) at ($(inimg.south)+(0,-0.14)$) {``The woman with long black hair is wearing a white down jacket \ldots''};
+  (incap) at ($(inimg.south)+(0,-0.14)$) {``A long-haired woman with glasses is walking down the road in a pink coat \ldots''};
 % encoders: a frozen block with a LoRA band under it, both in one column
 \coordinate (encX) at ($(B0)+(2.25,0)$);
 \node[frozen, text width=2.0cm, anchor=west] (imgenc) at ($(encX|-inimg)+(0,0.17)$)
@@ -192,7 +202,7 @@
 \coordinate (lg) at ($(B0)+(0.32,-5.62)$);
 \pic at (lg) {snow};               \node[note, anchor=west] at ($(lg)+(0.13,0)$) {frozen};
 \pic at ($(lg)+(1.15,0)$) {flame}; \node[note, anchor=west] at ($(lg)+(1.28,0)$) {trained (LoRA)};
-\pic at ($(lg)+(3.3,0)$) {lock};   \node[note, anchor=west] at ($(lg)+(3.43,0)$) {data never leave the camera};
+\pic at ($(lg)+(3.3,0)$) {lock};   \node[note, anchor=west] at ($(lg)+(3.43,0)$) {raw data stay on the client};
 % ================================================================ (c) search after T rounds
 \node[pill, anchor=north west] at ($(C0)+(0.12,-0.12)$) {(c) Search after $T$ rounds};
 \node[whitebox, text width=3.05cm, align=flush left, font=\sffamily\scriptsize\itshape, anchor=north]
