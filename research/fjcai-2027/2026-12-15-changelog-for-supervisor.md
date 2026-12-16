@@ -4,6 +4,8 @@ Bản này so với v3 (14/12, đã upload Overleaf). Bài còn **7 trang tính 
 
 **Bản cuối:** giữ 22 reference (Tùng quyết định ngày 15/12, không thêm lại PromptFL/FedCLIP).
 
+**Cập nhật 16/12 (v5):** cô Diệp chuyển 2 câu trong `03_method.tex` trên Overleaf, xem mục "Bản v5". PDF v5 đã nộp lên CMT.
+
 **Cập nhật:** bản v4 đã gộp 2 chỗ cô sửa trực tiếp trên Overleaf (zip Source `FJCAI2027_LORA_PersonSearch-20261512am.zip`), xem mục "Cô sửa trên Overleaf".
 
 ## Tóm tắt
@@ -20,6 +22,7 @@ Bản này so với v3 (14/12, đã upload Overleaf). Bài còn **7 trang tính 
 | (Cô sửa trên Overleaf) Bỏ "(Fig. 1)" ở Intro và bỏ "$K$ cameras and" ở III-A | Đã gộp vào v4, giữ nguyên chữ của cô | I, III-A |
 | (Cô nhắn 15/12) Đổi email trong bài thành email của cô Hải | Dòng email dưới tên tác giả giờ là hai.tranthithanh1@hust.edu.vn. Bài không có dấu tác giả liên hệ nào khác. Danh sách tác giả trên CMT đã dùng đúng email này cho cô Hải. Lúc 14:18 cô Hải nói không cần chuyển, nhưng lúc 14:20 cô Diệp chốt giữ email cô Hải ("Tùng cứ để cô Hải nhé"), nên giữ nguyên | Trang 1 (`main.tex`) |
 | (Cô Hải trả lời 14:11) Nhắc Hình 1 "ở mục III" | Cuối đoạn đầu III-A, sau câu FedAvg, thêm: "Fig.~1 gives an overview, and Algorithm~1 summarizes the training procedure." (trước đây là "Algorithm~1 summarizes the procedure.") | III-A |
+| (Cô Diệp sửa trên Overleaf, 16/12, bản v5) Chuyển 2 câu của dòng trên | Câu Hình 1 lên đầu III-A: "Fig.~1 gives an overview of the Federated LoRA fine-tuning of CLIP for TBPS." Câu Algorithm 1 thành đoạn riêng ở cuối III-B, sau FedAvg: "Algorithm~1 summarizes the whole training procedure." Giữ nguyên chữ của cô | III-A, III-B |
 
 Title, Abstract, IV, V (kể cả caption Fig. 2) và mọi con số giữ nguyên. Phần chữ của Intro chỉ đổi đúng chỗ cô sửa. Ở trang 1, dòng email đổi theo yêu cầu của cô.
 
@@ -235,3 +238,21 @@ Kiểm tra đã chạy (sau khi gộp phần cô sửa):
 - Hai gói Overleaf (chia file và một file) compile bằng pdfLaTeX ra 7 trang, và phần chữ giống hệt bản build trong repo.
 - Abstract trong PDF khớp từng chữ với `FJCAI2027_CMT_abstract-v3.txt`.
 - Hình riêng Fig. 1 qua figtool: hard = 0. Hai cảnh báo nhỏ nằm ở panel (b), có từ trước và không liên quan đến chỗ sửa.
+
+## Bản v5 (16/12/2026)
+
+**Cô sửa gì** (zip Source `FJCAI2027_LORA_PersonSearch.zip`, tải 14:43):
+- `pull_overleaf.py` so ba bản. Chỉ `03_method.tex` khác, mọi file khác trên Overleaf đúng như gói đã upload 15/12. 6 ảnh "chỉ có trên Overleaf" là ảnh cũ không dùng, đã biết từ trước.
+- Câu "Fig.~1 gives an overview, and Algorithm~1 summarizes the training procedure." ở cuối đoạn đầu III-A được tách làm hai:
+  - đầu III-A: "Fig.~\ref{fig:overview} gives an overview of the Federated LoRA fine-tuning of CLIP for TBPS."
+  - đoạn riêng ở cuối III-B, sau câu FedIT: "Algorithm~\ref{alg:fedlora} summarizes the whole training procedure."
+- Không đổi số liệu, citation, hình hay caption.
+
+**Đã làm:**
+- Chép `03_method.tex` của cô vào `sections/` (trước đó bản trong repo trùng từng byte với gói đã upload, nên chép đè không mất gì).
+- Build: 7 trang, 22 reference, không có citation hoặc label bị thiếu, không có "??". Vẫn chỉ có cảnh báo "Overfull vbox 1.76pt" cũ.
+- Gói Overleaf build lại trùng với bản trên Overleaf, đã chạy `make_overleaf.py --uploaded`. Không cần upload gì lên Overleaf.
+- 14:44: PDF lưu thành `FJCAI2027_LORA_PersonSearch-v5.pdf`. Tùng đã thay PDF trên CMT.
+- Bản tải lại từ trang submission của CMT (`FJCAI2027_LORA_PersonSearch-v5 (1).pdf`) trùng từng byte với bản build (sha256 `fb917592…122c42d`).
+
+**Hạn CMT:** ghi chú cũ "14:59 ngày 16/12" chưa được kiểm chứng trên trang CMT (có thể nhầm với giờ tạo bài 2026-12-11 14:59:12). PDF v5 đã lên trước 14:59 nên không ảnh hưởng.
